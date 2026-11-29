@@ -50,11 +50,14 @@ export class HomeSupervisorPage implements OnInit {
     this.sucursalId = this.authService.getSucursalId() || '';
     
     this.esAdministrador = this.authService.esAdministrador();
+    const alcances = this.authService.getAlcances();
     this.puestoSupervisor = this.esAdministrador
       ? 'Administrador'
-      : this.authService.getAlcance() === 'EMPRESA'
-        ? 'Supervisor de Empresa'
-        : 'Supervisor de Sucursal';
+      : alcances.length > 1
+        ? `Supervisor · ${alcances.length} alcances`
+        : alcances[0]?.sucursal_id === null
+          ? 'Supervisor de Empresa'
+          : 'Supervisor de Sucursal';
   }
 
   cerrarSesion() {

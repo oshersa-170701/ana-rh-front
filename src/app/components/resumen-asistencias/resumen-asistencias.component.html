@@ -30,6 +30,11 @@
     </div>
   </div>
 
+  @if (mostrarEmpleado && (resumen.dias.length > 0)) {
+    <app-filtro-busqueda class="filtro-resumen" [(texto)]="busqueda" [(estado)]="estadoPersonal"
+      placeholder="Buscar colaborador por nombre, puesto o sucursal" [total]="dias.length" />
+  }
+
   @if (dias.length > 0) {
     <div class="tabla-scroll">
       <table class="tabla-dias" [class.sin-empleado]="!mostrarEmpleado">

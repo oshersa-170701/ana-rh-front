@@ -52,9 +52,9 @@ export class EmpleadosService {
     return this.http.patch(`${`${this.apiUrl}/${id}`}`, data);
   }
 
-  // ❌ Elimina al empleado permanentemente
-  deleteEmpleado(id: string): Observable<any> {
-    return this.http.delete(`${`${this.apiUrl}/${id}`}`);
+  /** Activa o inactiva al empleado (nunca se borra). */
+  cambiarEstatus(id: string, activo: boolean): Observable<any> {
+    return this.http.patch(`${this.apiUrl}/${id}/estatus`, { activo });
   }
 
   // El reconocimiento y el registro del kiosco viven en KioscoDispositivoService

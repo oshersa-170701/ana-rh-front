@@ -96,6 +96,9 @@
         los retardos son informativos.
       </p>
 
+      <app-filtro-busqueda [(texto)]="busqueda" [mostrarEstado]="false"
+        placeholder="Buscar colaborador por nombre, CURP o puesto" [total]="detallesVisibles.length" />
+
       <div class="tabla-wrapper">
         <table class="tabla-detalles">
           <thead>
@@ -117,7 +120,7 @@
           </thead>
           <tbody>
             
-            @for (item of nomina.detalles; track item.id) {
+            @for (item of detallesVisibles; track item.id) {
               <tr>
                 <td>
                   <div class="avatar-container">

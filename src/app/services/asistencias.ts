@@ -79,6 +79,7 @@ export interface DiaAsistencia {
     tenant_id: string | null;
     sucursal_id: string | null;
     sucursal_nombre: string | null;
+    estatus?: boolean;
   };
   entrada: string | null;
   inicio_almuerzo: string | null;

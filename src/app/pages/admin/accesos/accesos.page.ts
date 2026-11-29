@@ -7,6 +7,14 @@ import { AlcanceSupervisor, AuthService } from 'src/app/services/auth';
 import { AccesosService, Administrador, Supervisor } from 'src/app/services/accesos';
 import { Empleado, EmpleadosService } from 'src/app/services/empleados';
 import { Empresa, Empresas as EmpresasService } from 'src/app/services/empresas';
+import { FiltroBusquedaComponent } from 'src/app/components/filtro-busqueda/filtro-busqueda.component';
+import { estaActivo, FiltroEstado, filtrarEmpleados, filtrarLista } from 'src/app/utils/filtro-personas';
+
+/** Un renglón del alcance: empresa y sucursal ('' = toda la empresa). */
+interface FilaAlcance {
+  tenant_id: string;
+  sucursal_id: string;
+}
 
 interface FormSupervisor {
   /** Si viene, se edita un supervisor existente. */
@@ -14,7 +22,7 @@ interface FormSupervisor {
   empleadoId: string;
   user: string;
   password: string;
-  alcance: AlcanceSupervisor;
+  alcances: FilaAlcance[];
 }
 
 interface FormAdministrador {
@@ -25,7 +33,7 @@ interface FormAdministrador {
   empresas: Record<string, boolean>;
 }
 
-const SUPERVISOR_VACIO: FormSupervisor = { editandoId: '', empleadoId: '', user: '', password: '', alcance: 'SUCURSAL' };
+const supervisorVacio = (): FormSupervisor => ({ editandoId: '', empleadoId: '', user: '', password: '', alcances: [] });
 
 /**
  * Accesos al panel.
@@ -37,7 +45,7 @@ const SUPERVISOR_VACIO: FormSupervisor = { editandoId: '', empleadoId: '', user:
   templateUrl: './accesos.page.html',
   styleUrls: ['./accesos.page.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, IonContent, IonSpinner, AppHeaderComponent],
+  imports: [CommonModule, FormsModule, IonContent, IonSpinner, AppHeaderComponent, FiltroBusquedaComponent],
 })
 export class AccesosPage implements OnInit {
   esSuperadmin = false;
@@ -46,10 +54,32 @@ export class AccesosPage implements OnInit {
   supervisores: Supervisor[] = [];
   empleados: Empleado[] = [];
   cargandoSupervisores = false;
-  formSup: FormSupervisor = { ...SUPERVISOR_VACIO };
+  formSup: FormSupervisor = supervisorVacio();
+  /** Sucursales por empresa para el formulario de alcances. */
+  sucursalesPorEmpresa: Record<string, { id: string; nombre: string }[]> = {};
+  /** Alcances del supervisor en empresas que este usuario no administra (se conservan). */
+  alcancesAjenos = 0;
   mostrarFormSup = false;
   errorSup = '';
   guardandoSup = false;
+  busquedaSup = '';
+  estadoSup: FiltroEstado = 'activos';
+  /** Búsqueda dentro del selector de colaboradores al dar acceso. */
+  busquedaCandidato = '';
+
+  get supervisoresVisibles(): Supervisor[] {
+    return filtrarLista(this.supervisores, this.busquedaSup, this.estadoSup, {
+      activo: (s) => s.acceso_activo !== false && estaActivo(s.estatus),
+      campos: (s) => [
+        s.nombre_completo,
+        s.user,
+        s.puesto,
+        s.sucursal?.nombre,
+        s.empresa?.nombre,
+        ...(s.alcances ?? []).flatMap((a) => [a.empresa_nombre, a.sucursal_nombre]),
+      ],
+    });
+  }
 
   // ── Administradores (superadmin) ──
   administradores: Administrador[] = [];
@@ -59,6 +89,15 @@ export class AccesosPage implements OnInit {
   mostrarFormAdm = false;
   errorAdm = '';
   guardandoAdm = false;
+  busquedaAdm = '';
+  estadoAdm: FiltroEstado = 'activos';
+
+  get administradoresVisibles(): Administrador[] {
+    return filtrarLista(this.administradores, this.busquedaAdm, this.estadoAdm, {
+      activo: (a) => a.activo,
+      campos: (a) => [a.nombre, a.user, ...a.empresas.map((e) => e.nombre)],
+    });
+  }
 
   constructor(
     private auth: AuthService,
@@ -73,12 +112,13 @@ export class AccesosPage implements OnInit {
     this.esSuperadmin = this.auth.esSuperadmin();
     this.cargarSupervisores();
     this.empleadosService.getEmpleados().subscribe({
-      next: (e) => (this.empleados = e.filter((x) => !!x.estatus && !!x.sucursal_id)),
+      next: (e) => (this.empleados = e.filter((x) => !!x.sucursal_id)),
     });
-    if (this.esSuperadmin) {
-      this.cargarAdministradores();
-      this.empresasService.getEmpresas().subscribe({ next: (e) => (this.empresas = e) });
-    }
+    // Superadmin: todas las empresas; administrador: las suyas (el backend filtra)
+    this.empresasService.getEmpresas().subscribe({
+      next: (e) => (this.empresas = e.filter((x) => x.estatus !== false)),
+    });
+    if (this.esSuperadmin) this.cargarAdministradores();
   }
 
   // ── Supervisores ──────────────────────────────────────────
@@ -97,22 +137,68 @@ export class AccesosPage implements OnInit {
     });
   }
 
-  /** Empleados que todavía no son supervisores (para dar acceso nuevo). */
+  /** Colaboradores activos que todavía no son supervisores (para dar acceso nuevo). */
   get candidatos(): Empleado[] {
     const ya = new Set(this.supervisores.map((s) => s.id));
-    return this.empleados.filter((e) => e.id && !ya.has(e.id));
+    const libres = this.empleados.filter((e) => e.id && !ya.has(e.id));
+    return filtrarEmpleados(libres, this.busquedaCandidato, 'activos');
   }
 
   nuevoSupervisor() {
-    this.formSup = { ...SUPERVISOR_VACIO };
+    this.formSup = supervisorVacio();
+    this.alcancesAjenos = 0;
+    this.busquedaCandidato = '';
     this.errorSup = '';
     this.mostrarFormSup = true;
   }
 
   editarSupervisor(s: Supervisor) {
-    this.formSup = { editandoId: s.id, empleadoId: s.id, user: s.user, password: '', alcance: s.alcance_supervisor };
+    const propias = new Set(this.empresas.map((e) => e.id));
+    const alcances = s.alcances ?? [];
+    this.formSup = {
+      editandoId: s.id,
+      empleadoId: s.id,
+      user: s.user,
+      password: '',
+      alcances: alcances
+        .filter((a) => propias.has(a.tenant_id))
+        .map((a) => ({ tenant_id: a.tenant_id, sucursal_id: a.sucursal_id ?? '' })),
+    };
+    this.alcancesAjenos = alcances.filter((a) => !propias.has(a.tenant_id)).length;
+    this.formSup.alcances.forEach((f) => this.cargarSucursalesDe(f.tenant_id));
     this.errorSup = '';
     this.mostrarFormSup = true;
+  }
+
+  /** Al elegir colaborador nuevo, propone su propia sucursal como primer alcance. */
+  elegirColaborador() {
+    const e = this.empleados.find((x) => x.id === this.formSup.empleadoId);
+    if (!e || this.formSup.alcances.length) return;
+    this.formSup.alcances = [{ tenant_id: e.tenant_id, sucursal_id: e.sucursal_id }];
+    this.cargarSucursalesDe(e.tenant_id);
+  }
+
+  agregarAlcance() {
+    const tenant = this.formSup.alcances[this.formSup.alcances.length - 1]?.tenant_id ?? this.empresas[0]?.id ?? '';
+    this.formSup.alcances.push({ tenant_id: tenant, sucursal_id: '' });
+    this.cargarSucursalesDe(tenant);
+  }
+
+  quitarFila(i: number) {
+    this.formSup.alcances.splice(i, 1);
+  }
+
+  cambiarEmpresaFila(fila: FilaAlcance) {
+    fila.sucursal_id = '';
+    this.cargarSucursalesDe(fila.tenant_id);
+  }
+
+  cargarSucursalesDe(tenantId: string) {
+    if (!tenantId || this.sucursalesPorEmpresa[tenantId]) return;
+    this.sucursalesPorEmpresa[tenantId] = [];
+    this.empleadosService.getSucursalesByTenant(tenantId).subscribe({
+      next: (s) => (this.sucursalesPorEmpresa[tenantId] = s.map((x: any) => ({ id: x.id, nombre: x.nombre }))),
+    });
   }
 
   cancelarSupervisor() {
@@ -130,12 +216,16 @@ export class AccesosPage implements OnInit {
     if (f.editandoId && f.password && f.password.length < 8) {
       return void (this.errorSup = 'La contraseña debe tener al menos 8 caracteres.');
     }
+    const alcances = f.alcances
+      .filter((a) => a.tenant_id)
+      .map((a) => ({ tenant_id: a.tenant_id, sucursal_id: a.sucursal_id || null }));
+    if (!alcances.length) return void (this.errorSup = 'Agrega al menos una empresa o sucursal a supervisar.');
 
     this.guardandoSup = true;
     this.accesos
       .asignarAcceso(f.empleadoId, {
         user: f.user.trim(),
-        alcance: f.alcance,
+        alcances,
         ...(f.password && { password: f.password }),
       })
       .subscribe({
@@ -152,23 +242,28 @@ export class AccesosPage implements OnInit {
       });
   }
 
-  async quitarSupervisor(s: Supervisor) {
+  /** El acceso no se borra: se suspende (conserva usuario) o se reactiva. */
+  async cambiarAcceso(s: Supervisor) {
+    const activar = s.acceso_activo === false;
     const ok = await this.confirmar(
-      'Quitar acceso',
-      `${s.nombre_completo} ya no podrá entrar al panel. Sigue activo como colaborador y puede checar.`,
+      activar ? 'Reactivar acceso' : 'Suspender acceso',
+      activar
+        ? `${s.nombre_completo} podrá volver a entrar al panel con su usuario "${s.user}".`
+        : `${s.nombre_completo} ya no podrá entrar al panel. Sigue activo como colaborador, puede checar y conserva su usuario para reactivarlo después.`,
     );
     if (!ok) return;
-    this.accesos.quitarAcceso(s.id).subscribe({
+    this.accesos.cambiarAcceso(s.id, activar).subscribe({
       next: () => {
-        this.toast('Acceso quitado', 'success');
+        this.toast(activar ? 'Acceso reactivado' : 'Acceso suspendido', 'success');
         this.cargarSupervisores();
       },
       error: (err) => this.toast(this.mensaje(err), 'danger'),
     });
   }
 
+  /** "Empresa · toda" o "Empresa · Sucursal". */
   textoAlcance(a: AlcanceSupervisor): string {
-    return a === 'EMPRESA' ? 'Toda la empresa' : 'Su sucursal';
+    return `${a.empresa_nombre ?? 'Empresa'} · ${a.sucursal_id ? a.sucursal_nombre ?? 'Sucursal' : 'toda la empresa'}`;
   }
 
   etiquetaEmpleado(e: Empleado): string {
@@ -261,27 +356,13 @@ export class AccesosPage implements OnInit {
   cambiarActivo(a: Administrador) {
     this.accesos.actualizarUsuario(a.id, { activo: !a.activo }).subscribe({
       next: () => {
-        this.toast(a.activo ? 'Administrador desactivado' : 'Administrador activado', 'success');
+        this.toast(a.activo ? 'Administrador inactivado' : 'Administrador reactivado', 'success');
         this.cargarAdministradores();
       },
       error: (err) => this.toast(this.mensaje(err), 'danger'),
     });
   }
 
-  async eliminarAdministrador(a: Administrador) {
-    const ok = await this.confirmar(
-      'Eliminar administrador',
-      `Se eliminará la cuenta "${a.user}". Sus empresas y su personal no se tocan.`,
-    );
-    if (!ok) return;
-    this.accesos.eliminarUsuario(a.id).subscribe({
-      next: () => {
-        this.toast('Administrador eliminado', 'success');
-        this.cargarAdministradores();
-      },
-      error: (err) => this.toast(this.mensaje(err), 'danger'),
-    });
-  }
 
   nombresEmpresas(a: Administrador): string {
     return a.empresas.map((e) => e.nombre).join(', ') || '—';

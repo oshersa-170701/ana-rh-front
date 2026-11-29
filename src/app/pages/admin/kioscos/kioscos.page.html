@@ -84,7 +84,6 @@
                   <button type="button" [class.btn-secundario]="k.activo" [class.btn-primario]="!k.activo"
                           (click)="cambiarEstado(k)">{{ k.activo ? 'Suspender' : 'Reactivar' }}</button>
                   <button type="button" class="btn-secundario" (click)="regenerar(k)">Nuevo código</button>
-                  <button type="button" class="btn-peligro" (click)="eliminar(k)">Eliminar</button>
                 </td>
               </tr>
             }

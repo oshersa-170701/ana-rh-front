@@ -3,7 +3,9 @@ export { AsistenciaResponse } from '../services/asistencias';
 export enum EstatusNomina {
   BORRADOR = 'BORRADOR',
   TIMBRADA = 'TIMBRADA',
-  PAGADA = 'PAGADA'
+  PAGADA = 'PAGADA',
+  /** Las nóminas no se borran: se cancelan. */
+  CANCELADA = 'CANCELADA'
 }
 
 // 🏢 Estructura de la empresa vinculada al Tenant

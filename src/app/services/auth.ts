@@ -5,10 +5,17 @@ import { Observable, tap } from 'rxjs';
 import { Router } from '@angular/router';
 
 export type RolSesion = 'superadmin' | 'admin_empresa' | 'admin_sucursal';
-export type AlcanceSupervisor = 'SUCURSAL' | 'EMPRESA';
 export interface EmpresaBasica {
   id: string;
   nombre: string;
+}
+
+/** Empresa (sucursal_id null = toda) o sucursal que supervisa un supervisor. */
+export interface AlcanceSupervisor {
+  tenant_id: string;
+  sucursal_id: string | null;
+  empresa_nombre?: string;
+  sucursal_nombre?: string | null;
 }
 
 /** Llaves de la sesión en localStorage (todas empiezan con admin_). */
@@ -23,6 +30,7 @@ const LLAVES = [
   'admin_sucursal_nombre',
   'admin_user_username',
   'admin_alcance',
+  'admin_alcances',
   'admin_empresas',
   'admin_sucursal_propia',
 ];
@@ -71,13 +79,20 @@ export class AuthService {
         localStorage.setItem('admin_user', res.nombre_completo || user);
         localStorage.setItem('admin_user_id', res.id);
         localStorage.setItem('admin_role', 'admin_sucursal');
-        localStorage.setItem('admin_alcance', res.alcance === 'EMPRESA' ? 'EMPRESA' : 'SUCURSAL');
-        localStorage.setItem('admin_tenant_id', res.tenant_id);
-        localStorage.setItem('admin_empresa_nombre', res.empresa_nombre);
+        const alcances: AlcanceSupervisor[] = res.alcances ?? [];
+        localStorage.setItem('admin_alcances', JSON.stringify(alcances));
         localStorage.setItem('admin_sucursal_propia', res.sucursal_id ?? '');
-        // Contexto inicial: su propia sucursal
-        localStorage.setItem('admin_sucursal_id', res.sucursal_id);
-        localStorage.setItem('admin_sucursal_nombre', res.sucursal_nombre);
+        // Contexto inicial: su propia sucursal si la supervisa; si no, su primer alcance
+        const propio =
+          alcances.find((a) => a.tenant_id === res.tenant_id && (a.sucursal_id === res.sucursal_id || a.sucursal_id === null)) ??
+          alcances[0];
+        if (propio) {
+          this.setEmpresaActiva({ id: propio.tenant_id, nombre: propio.empresa_nombre ?? res.empresa_nombre });
+          const sucursalInicial =
+            propio.sucursal_id ?? (propio.tenant_id === res.tenant_id ? res.sucursal_id : null);
+          const nombre = propio.sucursal_id ? propio.sucursal_nombre : res.sucursal_nombre;
+          if (sucursalInicial) this.setSucursalActiva({ id: sucursalInicial, nombre: nombre ?? '' });
+        }
       }),
     );
   }
@@ -128,19 +143,40 @@ export class AuthService {
     return rol === 'admin_empresa' || rol === 'admin_sucursal';
   }
 
-  getAlcance(): AlcanceSupervisor {
-    return localStorage.getItem('admin_alcance') === 'EMPRESA' ? 'EMPRESA' : 'SUCURSAL';
+  /** Alcances del supervisor (vacío para otros roles). */
+  getAlcances(): AlcanceSupervisor[] {
+    try {
+      return JSON.parse(localStorage.getItem('admin_alcances') || '[]');
+    } catch {
+      return [];
+    }
   }
 
-  /** Superadmin, administrador y supervisor con alcance de empresa. */
+  /**
+   * Sucursales que puede ver en una empresa: null = todas (superadmin,
+   * administrador o supervisor de toda la empresa); si no, la lista.
+   */
+  sucursalesPermitidas(tenantId: string | null = this.getTenantId()): EmpresaBasica[] | null {
+    if (this.getUserRole() !== 'admin_sucursal') return null;
+    const deEmpresa = this.getAlcances().filter((a) => a.tenant_id === tenantId);
+    if (deEmpresa.some((a) => a.sucursal_id === null)) return null;
+    return deEmpresa.map((a) => ({ id: a.sucursal_id!, nombre: a.sucursal_nombre ?? '' }));
+  }
+
+  /** Ve todas las sucursales de la empresa activa. */
   veTodaLaEmpresa(): boolean {
-    const rol = this.getUserRole();
-    return rol === 'superadmin' || rol === 'admin_empresa' || this.getAlcance() === 'EMPRESA';
+    return this.sucursalesPermitidas() === null;
   }
 
   // ── Empresa y sucursal activas (administrador / supervisor de empresa) ──
 
+  /** Empresas entre las que puede elegir (administrador o supervisor). */
   getEmpresas(): EmpresaBasica[] {
+    if (this.getUserRole() === 'admin_sucursal') {
+      const unicas = new Map<string, EmpresaBasica>();
+      for (const a of this.getAlcances()) unicas.set(a.tenant_id, { id: a.tenant_id, nombre: a.empresa_nombre ?? '' });
+      return [...unicas.values()];
+    }
     try {
       return JSON.parse(localStorage.getItem('admin_empresas') || '[]');
     } catch {
@@ -165,10 +201,12 @@ export class AuthService {
     return localStorage.getItem('admin_sucursal_nombre') || '';
   }
 
+  /** Cambia la empresa activa: todas sus sucursales o, si solo ve algunas, la primera. */
   setEmpresaActiva(empresa: EmpresaBasica) {
     localStorage.setItem('admin_tenant_id', empresa.id);
     localStorage.setItem('admin_empresa_nombre', empresa.nombre);
-    this.setSucursalActiva(null);
+    const permitidas = this.sucursalesPermitidas(empresa.id);
+    this.setSucursalActiva(permitidas?.[0] ?? null);
   }
 
   /** null = todas las sucursales (solo quien ve toda la empresa). */

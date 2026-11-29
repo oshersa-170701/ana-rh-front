@@ -43,8 +43,8 @@ export class Empresas {
     return this.http.patch<Empresa>(`${this.apiUrl}/${id}`, empresa);
   }
 
-  // Eliminar una empresa
-  deleteEmpresa(id: string): Observable<Empresa> {
-    return this.http.delete<Empresa>(`${this.apiUrl}/${id}`);
+  /** Activa o inactiva la empresa (nunca se borra). */
+  cambiarEstatus(id: string, activo: boolean): Observable<Empresa> {
+    return this.http.patch<Empresa>(`${this.apiUrl}/${id}`, { estatus: activo });
   }
 }

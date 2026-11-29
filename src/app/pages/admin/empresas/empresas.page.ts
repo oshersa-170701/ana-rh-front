@@ -1,5 +1,7 @@
 import { ArchivoUrlPipe } from 'src/app/pipes/archivo-url.pipe';
 import { Component, OnInit } from '@angular/core';
+import { FiltroBusquedaComponent } from 'src/app/components/filtro-busqueda/filtro-busqueda.component';
+import { estaActivo, FiltroEstado, filtrarLista } from 'src/app/utils/filtro-personas';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { 
@@ -14,7 +16,7 @@ import {
 import { AppHeaderComponent } from "src/app/components/app-header/app-header.component";
 import { Empresa, Empresas } from 'src/app/services/empresas';
 import { addIcons } from 'ionicons';
-import { addOutline, createOutline, trashOutline, checkmarkCircleOutline, alertCircleOutline } from 'ionicons/icons';
+import { addOutline, createOutline, banOutline, refreshOutline, checkmarkCircleOutline, alertCircleOutline } from 'ionicons/icons';
 import { AgregarEmpresaComponent } from 'src/app/components/modals/agregar-empresa/agregar-empresa.component';
 import { EditarEmpresaComponent } from 'src/app/components/modals/editar-empresa/editar-empresa.component';
 
@@ -23,7 +25,7 @@ import { EditarEmpresaComponent } from 'src/app/components/modals/editar-empresa
   templateUrl: './empresas.page.html',
   styleUrls: ['./empresas.page.scss'],
   standalone: true,
-  imports: [ArchivoUrlPipe, 
+  imports: [FiltroBusquedaComponent, ArchivoUrlPipe, 
     IonContent,
     IonButton,
     IonIcon,
@@ -37,6 +39,16 @@ import { EditarEmpresaComponent } from 'src/app/components/modals/editar-empresa
 })
 export class EmpresasPage implements OnInit {
   empresas: Empresa[] = [];
+  busqueda = '';
+  estado: FiltroEstado = 'activos';
+  readonly estaActivo = estaActivo;
+
+  get visibles(): Empresa[] {
+    return filtrarLista(this.empresas, this.busqueda, this.estado, {
+      activo: (e) => estaActivo(e.estatus),
+      campos: (e) => [e.nombre, e.rfc],
+    });
+  }
 
   // ✨ 3. Inyectamos alertCtrl en el constructor
   constructor(
@@ -45,7 +57,7 @@ export class EmpresasPage implements OnInit {
     private toastCtrl: ToastController,
     private alertCtrl: AlertController 
   ) {
-    addIcons({ addOutline, createOutline, trashOutline, checkmarkCircleOutline, alertCircleOutline });
+    addIcons({ addOutline, createOutline, banOutline, refreshOutline, checkmarkCircleOutline, alertCircleOutline });
   }
 
   ngOnInit() {
@@ -127,42 +139,37 @@ export class EmpresasPage implements OnInit {
     }
   }
 
-  // ✨ 4. NUEVO MÉTODO: Alerta de Confirmación de Eliminación
-  async confirmarEliminacion(empresa: Empresa) {
+  /** Nunca se borra: la empresa se inactiva o se reactiva. */
+  async cambiarEstatus(empresa: Empresa) {
     if (!empresa.id) return;
-
+    const activar = !estaActivo(empresa.estatus);
     const alert = await this.alertCtrl.create({
-      header: '¿Confirmar eliminación?',
+      header: activar ? 'Reactivar empresa' : 'Inactivar empresa',
       subHeader: `Empresa: ${empresa.nombre}`,
-      message: 'Esta acción no se puede deshacer y eliminará permanentemente el registro.',
+      message: activar
+        ? 'La empresa volverá a estar activa.'
+        : 'La empresa quedará inactiva. Su información e historial se conservan y puedes reactivarla cuando quieras.',
       mode: 'ios',
       buttons: [
+        { text: 'Cancelar', role: 'cancel' },
         {
-          text: 'Cancelar',
-          role: 'cancel',
-          cssClass: 'alert-button-cancel' // Por si deseas meterle estilos custom luego
-        },
-        {
-          text: 'Eliminar',
-          role: 'destructive', // Le da un estilo de advertencia rojo nativo en iOS
+          text: activar ? 'Reactivar' : 'Inactivar',
+          role: activar ? 'confirm' : 'destructive',
           handler: () => {
-            // Si el usuario presiona "Eliminar", llamamos a la API de NestJS
-            this.empresasService.deleteEmpresa(empresa.id!).subscribe({
+            this.empresasService.cambiarEstatus(empresa.id!, activar).subscribe({
               next: () => {
-                this.mostrarToast('Empresa eliminada correctamente.', 'success', 'checkmark-circle-outline');
-                this.cargarEmpresas(); // Refrescamos la grilla inmediatamente
+                this.mostrarToast(activar ? 'Empresa reactivada.' : 'Empresa inactivada.', 'success', 'checkmark-circle-outline');
+                this.cargarEmpresas();
               },
               error: (err) => {
-                console.error('Error al eliminar la empresa:', err);
-                const msg = err.error?.message || 'No se pudo eliminar la empresa. Puede que tenga sucursales vinculadas.';
-                this.mostrarToast(msg, 'danger', 'alert-circle-outline');
+                const msg = err.error?.message || 'No se pudo cambiar el estatus de la empresa.';
+                this.mostrarToast(Array.isArray(msg) ? msg.join('. ') : msg, 'danger', 'alert-circle-outline');
               }
             });
           }
         }
       ]
     });
-
     await alert.present();
   }
 }

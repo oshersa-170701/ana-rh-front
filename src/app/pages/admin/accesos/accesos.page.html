@@ -18,10 +18,14 @@
     @if (mostrarFormSup) {
       <form class="formulario" (ngSubmit)="guardarSupervisor()">
         <h3>{{ formSup.editandoId ? 'Editar acceso' : 'Nuevo supervisor' }}</h3>
+        @if (!formSup.editandoId) {
+          <app-filtro-busqueda [(texto)]="busquedaCandidato" [mostrarEstado]="false"
+            placeholder="Buscar colaborador por nombre, CURP o puesto" [total]="candidatos.length" />
+        }
         <div class="fila">
           <label class="campo ancho">
             <span>Colaborador</span>
-            <select name="empleado" [(ngModel)]="formSup.empleadoId" [disabled]="!!formSup.editandoId">
+            <select name="empleado" [(ngModel)]="formSup.empleadoId" (ngModelChange)="elegirColaborador()" [disabled]="!!formSup.editandoId">
               <option value="">Elige al colaborador…</option>
               @if (formSup.editandoId) {
                 @for (s of supervisores; track s.id) {
@@ -40,16 +44,31 @@
             <span>{{ formSup.editandoId ? 'Nueva contraseña (opcional)' : 'Contraseña' }}</span>
             <input type="password" name="password" [(ngModel)]="formSup.password" maxlength="72" autocomplete="new-password" placeholder="Mínimo 8 caracteres">
           </label>
-          <label class="campo">
-            <span>Alcance</span>
-            <select name="alcance" [(ngModel)]="formSup.alcance">
-              <option value="SUCURSAL">Solo su sucursal</option>
-              <option value="EMPRESA">Toda la empresa</option>
-            </select>
-          </label>
         </div>
+        <fieldset class="alcances">
+          <legend>Supervisa</legend>
+          @for (fila of formSup.alcances; track $index; let i = $index) {
+            <div class="fila-alcance">
+              <select [name]="'emp-' + i" [(ngModel)]="fila.tenant_id" (ngModelChange)="cambiarEmpresaFila(fila)" aria-label="Empresa">
+                <option value="" disabled>Empresa…</option>
+                @for (e of empresas; track e.id) { <option [value]="e.id">{{ e.nombre }}</option> }
+              </select>
+              <select [name]="'suc-' + i" [(ngModel)]="fila.sucursal_id" aria-label="Sucursal">
+                <option value="">Toda la empresa</option>
+                @for (s of sucursalesPorEmpresa[fila.tenant_id] ?? []; track s.id) { <option [value]="s.id">{{ s.nombre }}</option> }
+              </select>
+              <button type="button" class="btn-secundario btn-chico" (click)="quitarFila(i)" title="Quitar este renglón">Quitar</button>
+            </div>
+          } @empty {
+            <p class="nota">Elige al colaborador o agrega una empresa o sucursal.</p>
+          }
+          <button type="button" class="btn-secundario btn-chico agregar" (click)="agregarAlcance()">+ Agregar empresa o sucursal</button>
+          @if (alcancesAjenos) {
+            <p class="nota">También supervisa {{ alcancesAjenos }} empresa(s)/sucursal(es) que tú no administras; esas no se modifican.</p>
+          }
+        </fieldset>
         @if (!esSuperadmin && !formSup.editandoId) {
-          <p class="nota">La lista muestra el personal de la empresa y sucursal activas de tu panel.</p>
+          <p class="nota">La lista de colaboradores muestra el personal de la empresa activa de tu panel.</p>
         }
         @if (errorSup) { <div class="aviso-error">{{ errorSup }}</div> }
         <div class="acciones">
@@ -61,14 +80,18 @@
       </form>
     }
 
+    <app-filtro-busqueda [(texto)]="busquedaSup" [(estado)]="estadoSup"
+      placeholder="Buscar supervisor por nombre, usuario o sucursal"
+      [etiquetas]="{ activos: 'Con acceso', inactivos: 'Suspendidos' }" [total]="supervisoresVisibles.length" />
+
     @if (cargandoSupervisores) {
       <div class="cargando"><ion-spinner name="crescent"></ion-spinner></div>
-    } @else if (supervisores.length === 0) {
-      <div class="vacio">Todavía no hay supervisores.</div>
+    } @else if (supervisoresVisibles.length === 0) {
+      <div class="vacio">{{ supervisores.length ? 'Ningún supervisor coincide con el filtro.' : 'Todavía no hay supervisores.' }}</div>
     } @else {
       <ul class="lista">
-        @for (s of supervisores; track s.id) {
-          <li>
+        @for (s of supervisoresVisibles; track s.id) {
+          <li [class.apagado]="s.acceso_activo === false || !s.estatus">
             <div class="detalle">
               <strong>{{ s.nombre_completo }}</strong>
               <span class="sub">
@@ -77,10 +100,24 @@
                 @if (!s.estatus) { · <b class="inactivo">dado de baja</b> }
               </span>
             </div>
-            <span class="chip" [class.chip-empresa]="s.alcance_supervisor === 'EMPRESA'">{{ textoAlcance(s.alcance_supervisor) }}</span>
+            @if (s.acceso_activo === false) {
+              <span class="chip chip-inactivo">Acceso suspendido</span>
+            } @else {
+              <span class="chips">
+                @for (a of s.alcances; track $index) {
+                  <span class="chip" [class.chip-empresa]="!a.sucursal_id">{{ textoAlcance(a) }}</span>
+                } @empty {
+                  <span class="chip chip-inactivo">Sin alcance</span>
+                }
+              </span>
+            }
             <div class="botones">
               <button type="button" class="btn-secundario btn-chico" (click)="editarSupervisor(s)">Editar</button>
-              <button type="button" class="btn-peligro" (click)="quitarSupervisor(s)">Quitar acceso</button>
+              @if (s.acceso_activo === false) {
+                <button type="button" class="btn-secundario btn-chico" (click)="cambiarAcceso(s)">Reactivar acceso</button>
+              } @else {
+                <button type="button" class="btn-peligro" (click)="cambiarAcceso(s)">Suspender acceso</button>
+              }
             </div>
           </li>
         }
@@ -140,13 +177,16 @@
         </form>
       }
 
+      <app-filtro-busqueda [(texto)]="busquedaAdm" [(estado)]="estadoAdm"
+        placeholder="Buscar administrador por nombre, usuario o empresa" [total]="administradoresVisibles.length" />
+
       @if (cargandoAdmins) {
         <div class="cargando"><ion-spinner name="crescent"></ion-spinner></div>
-      } @else if (administradores.length === 0) {
-        <div class="vacio">Todavía no hay administradores.</div>
+      } @else if (administradoresVisibles.length === 0) {
+        <div class="vacio">{{ administradores.length ? 'Ningún administrador coincide con el filtro.' : 'Todavía no hay administradores.' }}</div>
       } @else {
         <ul class="lista">
-          @for (a of administradores; track a.id) {
+          @for (a of administradoresVisibles; track a.id) {
             <li [class.apagado]="!a.activo">
               <div class="detalle">
                 <strong>{{ a.nombre || a.user }}</strong>
@@ -155,10 +195,11 @@
               <span class="chip" [class.chip-inactivo]="!a.activo">{{ a.activo ? 'Activo' : 'Inactivo' }}</span>
               <div class="botones">
                 <button type="button" class="btn-secundario btn-chico" (click)="editarAdministrador(a)">Editar</button>
-                <button type="button" class="btn-secundario btn-chico" (click)="cambiarActivo(a)">
-                  {{ a.activo ? 'Desactivar' : 'Activar' }}
-                </button>
-                <button type="button" class="btn-peligro" (click)="eliminarAdministrador(a)">Eliminar</button>
+                @if (a.activo) {
+                  <button type="button" class="btn-peligro" (click)="cambiarActivo(a)">Inactivar</button>
+                } @else {
+                  <button type="button" class="btn-secundario btn-chico" (click)="cambiarActivo(a)">Reactivar</button>
+                }
               </div>
             </li>
           }

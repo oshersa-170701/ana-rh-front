@@ -13,8 +13,10 @@ import {
 } from '@ionic/angular/standalone';
 import { AppHeaderComponent } from "src/app/components/app-header/app-header.component";
 import { Empleado, EmpleadosService } from 'src/app/services/empleados';
+import { FiltroBusquedaComponent } from 'src/app/components/filtro-busqueda/filtro-busqueda.component';
+import { estaActivo, FiltroEstado, filtrarEmpleados } from 'src/app/utils/filtro-personas';
 import { addIcons } from 'ionicons';
-import { addOutline, createOutline, trashOutline, checkmarkCircleOutline, alertCircleOutline, timeOutline } from 'ionicons/icons';
+import { addOutline, createOutline, banOutline, refreshOutline, checkmarkCircleOutline, alertCircleOutline, timeOutline } from 'ionicons/icons';
 import { HistorialAsistenciasModalComponent } from 'src/app/components/modals/historial-asistencias-modal/historial-asistencias-modal.component';
 
 // ✨ IMPORTAMOS EL NUEVO COMPONENTE EXCLUSIVO PARA SUPERADMIN
@@ -26,7 +28,7 @@ import { EditarEmpleadoSuperadminComponent } from 'src/app/components/modals/edi
   templateUrl: './empleados.page.html',
   styleUrls: ['./empleados.page.scss'],
   standalone: true,
-  imports: [ImagenSeguraPipe, 
+  imports: [ImagenSeguraPipe, FiltroBusquedaComponent, 
     IonContent,
     IonButton,
     IonIcon,
@@ -39,6 +41,13 @@ import { EditarEmpleadoSuperadminComponent } from 'src/app/components/modals/edi
 })
 export class EmpleadosPage implements OnInit {
   empleados: Empleado[] = [];
+  busqueda = '';
+  estado: FiltroEstado = 'activos';
+  readonly estaActivo = estaActivo;
+
+  get visibles(): Empleado[] {
+    return filtrarEmpleados(this.empleados, this.busqueda, this.estado);
+  }
 
   constructor(
     private empleadosService: EmpleadosService,
@@ -46,7 +55,7 @@ export class EmpleadosPage implements OnInit {
     private modalCtrl: ModalController,
     private alertCtrl: AlertController
   ) {
-    addIcons({ addOutline, createOutline, trashOutline, checkmarkCircleOutline, alertCircleOutline, timeOutline });
+    addIcons({ addOutline, createOutline, banOutline, refreshOutline, checkmarkCircleOutline, alertCircleOutline, timeOutline });
   }
 
   ngOnInit() {
@@ -155,12 +164,14 @@ export class EmpleadosPage implements OnInit {
     }
   }
 
- // ✨ IMPLEMENTACIÓN DE ALERTA NATIVA PARA ELIMINACIÓN SEGURA
-  async confirmarEliminacion(empleado: Empleado) {
+ // Nunca se borra: se inactiva (o se reactiva)
+  async cambiarEstatus(empleado: Empleado) {
+    const activar = !estaActivo(empleado.estatus);
     const alert = await this.alertCtrl.create({
-      header: 'Confirmar Eliminación',
-      subHeader: `¿Deseas dar de baja a este empleado?`,
-      message: `Esta acción eliminará permanentemente a ${empleado.nombre_completo} del sistema.`,
+      header: activar ? 'Reactivar colaborador' : 'Inactivar colaborador',
+      message: activar
+        ? `${empleado.nombre_completo} volverá a estar activo.`
+        : `${empleado.nombre_completo} quedará inactivo: no podrá checar ni entrar al panel. Su historial se conserva y puedes reactivarlo cuando quieras.`,
       mode: 'ios', // Mantiene la estética premium e integrada de iOS
       buttons: [
         {
@@ -172,19 +183,18 @@ export class EmpleadosPage implements OnInit {
           }
         },
         {
-          text: 'Eliminar',
-          role: 'destructive', // Pinta el texto en rojo indicando peligro
+          text: activar ? 'Reactivar' : 'Inactivar',
+          role: activar ? 'confirm' : 'destructive',
           cssClass: 'alert-button-confirm',
           handler: () => {
-            // Ejecutamos la baja reactiva llamando al servicio
-            this.empleadosService.deleteEmpleado(empleado.id!).subscribe({
+            this.empleadosService.cambiarEstatus(empleado.id!, activar).subscribe({
               next: () => {
-                this.mostrarToast('Empleado eliminado correctamente ', 'success', 'checkmark-circle-outline');
-                this.cargarEmpleados(); // 🔄 Refrescamos la vista en tiempo real sin recargar la página
+                this.mostrarToast(activar ? 'Colaborador reactivado' : 'Colaborador inactivado', 'success', 'checkmark-circle-outline');
+                this.cargarEmpleados();
               },
               error: (err) => {
-                console.error('Error al intentar eliminar el empleado en NestJS:', err);
-                this.mostrarToast('No se pudo eliminar el registro ', 'danger', 'alert-circle-outline');
+                console.error('Error al cambiar el estatus del empleado:', err);
+                this.mostrarToast('No se pudo cambiar el estatus', 'danger', 'alert-circle-outline');
               }
             });
           }

@@ -10,7 +10,9 @@ export interface Supervisor {
   puesto: string | null;
   user: string;
   estatus: boolean;
-  alcance_supervisor: AlcanceSupervisor;
+  acceso_activo: boolean;
+  /** Empresas (sucursal_id null = toda) y sucursales que supervisa. */
+  alcances: AlcanceSupervisor[];
   tenant_id: string;
   sucursal_id: string;
   empresa?: EmpresaBasica;
@@ -40,12 +42,16 @@ export class AccesosService {
     return this.http.get<Supervisor[]>(`${this.empleados}/supervisores`);
   }
 
-  asignarAcceso(empleadoId: string, datos: { user: string; password?: string; alcance: AlcanceSupervisor }) {
+  asignarAcceso(
+    empleadoId: string,
+    datos: { user: string; password?: string; alcances: { tenant_id: string; sucursal_id: string | null }[] },
+  ) {
     return this.http.put<{ id: string }>(`${this.empleados}/${empleadoId}/acceso`, datos);
   }
 
-  quitarAcceso(empleadoId: string) {
-    return this.http.delete(`${this.empleados}/${empleadoId}/acceso`);
+  /** Suspende o reactiva el acceso (el usuario se conserva). */
+  cambiarAcceso(empleadoId: string, activo: boolean) {
+    return this.http.patch(`${this.empleados}/${empleadoId}/acceso/estado`, { activo });
   }
 
   // ── Administradores (solo superadmin) ──
@@ -64,7 +70,4 @@ export class AccesosService {
     return this.http.patch<Administrador>(`${this.usuarios}/${id}`, datos);
   }
 
-  eliminarUsuario(id: string) {
-    return this.http.delete(`${this.usuarios}/${id}`);
-  }
 }

@@ -38,19 +38,30 @@
 
       <!-- Plantillas -->
       <section>
-        <h3 class="seccion-titulo">Turnos ({{ horarios.length }})</h3>
-        @if (horarios.length === 0) {
+        <div class="seccion-cabecera">
+          <h3 class="seccion-titulo">Turnos ({{ horariosVisibles.length }})</h3>
+          <select [(ngModel)]="estadoHorarios" aria-label="Estado de los turnos">
+            <option value="activos">Activos</option>
+            <option value="inactivos">Inactivos</option>
+            <option value="todos">Todos</option>
+          </select>
+        </div>
+        @if (horariosVisibles.length === 0) {
           <div class="vacio">
             <div class="vacio-icono">🕘</div>
-            <p>Aún no hay horarios. Crea el primero con <b>Nuevo horario</b>.</p>
+            @if (horarios.length === 0) {
+              <p>Aún no hay horarios. Crea el primero con <b>Nuevo horario</b>.</p>
+            } @else {
+              <p>No hay turnos {{ estadoHorarios === 'inactivos' ? 'inactivos' : 'activos' }}.</p>
+            }
           </div>
         } @else {
           <div class="tarjetas">
-            @for (h of horarios; track h.id) {
-              <article class="tarjeta">
+            @for (h of horariosVisibles; track h.id) {
+              <article class="tarjeta" [class.inactivo]="h.activo === false">
                 <header>
                   <div>
-                    <h4>{{ h.nombre }}</h4>
+                    <h4>{{ h.nombre }} @if (h.activo === false) { <span class="chip-inactivo">Inactivo</span> }</h4>
                     @if (veTodaLaEmpresa && h.sucursal) {
                       <span class="sub">{{ h.sucursal.nombre }}{{ h.empresa ? ' · ' + h.empresa.nombre : '' }}</span>
                     }
@@ -59,9 +70,15 @@
                     <button type="button" class="icono" title="Editar" (click)="abrirFormulario(h)">
                       <ion-icon name="create-outline"></ion-icon>
                     </button>
-                    <button type="button" class="icono peligro" title="Eliminar" (click)="confirmarEliminar(h)">
-                      <ion-icon name="trash-outline"></ion-icon>
-                    </button>
+                    @if (h.activo === false) {
+                      <button type="button" class="icono" title="Reactivar" (click)="cambiarEstado(h)">
+                        <ion-icon name="refresh-outline"></ion-icon>
+                      </button>
+                    } @else {
+                      <button type="button" class="icono peligro" title="Inactivar" (click)="cambiarEstado(h)">
+                        <ion-icon name="ban-outline"></ion-icon>
+                      </button>
+                    }
                   </div>
                 </header>
 
@@ -93,8 +110,9 @@
       <!-- Asignación -->
       <section>
         <h3 class="seccion-titulo">Asignación de personal</h3>
+        <app-filtro-busqueda [(texto)]="busqueda" [(estado)]="estadoPersonal" [total]="empleadosVisibles.length" />
         @if (empleadosVisibles.length === 0) {
-          <p class="sub">No hay empleados activos en este alcance.</p>
+          <p class="sub">{{ empleados.length ? 'Ningún colaborador coincide con la búsqueda.' : 'No hay colaboradores en este alcance.' }}</p>
         } @else {
           <div class="tabla-scroll">
             <label class="campo aplicar-desde">
@@ -114,7 +132,7 @@
                 @for (e of empleadosVisibles; track e.id) {
                   <tr>
                     <td>
-                      <div class="nombre">{{ e.nombre_completo }}</div>
+                      <div class="nombre">{{ e.nombre_completo }} @if (!estaActivo(e.estatus)) { <span class="chip-inactivo">Inactivo</span> }</div>
                       <div class="sub">{{ e.puesto || 'Sin puesto' }}</div>
                     </td>
                     @if (veTodaLaEmpresa) { <td>{{ e.sucursal?.nombre || '—' }}</td> }
@@ -124,7 +142,7 @@
                               [disabled]="guardandoEmpleado === e.id"
                               [attr.aria-label]="'Horario de ' + e.nombre_completo">
                         <option value="">Sin horario</option>
-                        @for (h of horariosDeSucursal(e.sucursal_id); track h.id) {
+                        @for (h of horariosDeSucursal(e.sucursal_id, e.horario_id); track h.id) {
                           <option [value]="h.id">{{ h.nombre }} ({{ hora(h.hora_entrada) }}–{{ hora(h.hora_salida) }})</option>
                         }
                       </select>

@@ -26,6 +26,8 @@ export class ContextoSelectorComponent implements OnInit {
   sucursalId = '';
   eligeEmpresa = false;
   eligeSucursal = false;
+  /** Ve toda la empresa activa (ofrece "Todas las sucursales"). */
+  todaLaEmpresa = false;
   empresaNombre = '';
   sucursalNombre = '';
 
@@ -36,10 +38,9 @@ export class ContextoSelectorComponent implements OnInit {
 
   ngOnInit() {
     this.empresas = this.auth.getEmpresas();
-    this.eligeEmpresa = this.auth.esAdministrador() && this.empresas.length > 1;
-    this.eligeSucursal = this.auth.veTodaLaEmpresa();
+    this.eligeEmpresa = this.auth.esOperativo() && this.empresas.length > 1;
     this.leer();
-    if (this.eligeSucursal) this.cargarSucursales();
+    this.cargarSucursales();
   }
 
   private leer() {
@@ -51,6 +52,15 @@ export class ContextoSelectorComponent implements OnInit {
 
   private cargarSucursales() {
     if (!this.empresaId) return;
+    const permitidas = this.auth.sucursalesPermitidas(this.empresaId);
+    this.todaLaEmpresa = permitidas === null;
+    if (permitidas) {
+      // Solo las sucursales que supervisa
+      this.sucursales = permitidas;
+      this.eligeSucursal = permitidas.length > 1;
+      return;
+    }
+    this.eligeSucursal = true;
     this.empleadosService.getSucursalesByTenant(this.empresaId).subscribe({
       next: (s) => (this.sucursales = s.map((x: any) => ({ id: x.id, nombre: x.nombre }))),
       error: () => (this.sucursales = []),

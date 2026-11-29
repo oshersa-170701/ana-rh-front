@@ -102,7 +102,4 @@ export class KioscosService {
     return this.http.post<{ kiosco_id: string; codigo: string }>(`${this.url}/${id}/regenerar`, {});
   }
 
-  eliminar(id: string): Observable<unknown> {
-    return this.http.delete(`${this.url}/${id}`);
-  }
 }

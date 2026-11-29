@@ -14,6 +14,8 @@
       </ion-button>
     </div>
 
+    <app-filtro-busqueda [(texto)]="busqueda" [(estado)]="estado" placeholder="Buscar por nombre o RFC" [total]="visibles.length" />
+
     <div class="table-responsive">
       <table class="custom-table">
         <thead>
@@ -29,7 +31,7 @@
         </thead>
         <tbody>
 
-          @for (empresa of empresas; track empresa.id) {
+          @for (empresa of visibles; track empresa.id) {
             <tr>
               <td>
                 <div class="avatar-container">
@@ -53,8 +55,8 @@
               <td class="rfc-text">{{ empresa.rfc }}</td>
               
               <td>
-                <span class="status-badge" [ngClass]="empresa.estatus ? 'activo' : 'inactivo'">
-                  {{ empresa.estatus ? 'Activo' : 'Inactivo' }}
+                <span class="status-badge" [ngClass]="estaActivo(empresa.estatus) ? 'activo' : 'inactivo'">
+                  {{ estaActivo(empresa.estatus) ? 'Activo' : 'Inactivo' }}
                 </span>
               </td>
               
@@ -65,9 +67,15 @@
                   <ion-icon slot="icon-only" name="create-outline"></ion-icon>
                 </ion-button>
                 
-                <ion-button fill="clear" class="btn-eliminar" title="Eliminar" color="danger" (click)="confirmarEliminacion(empresa)">
-                  <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
-                </ion-button>
+                @if (estaActivo(empresa.estatus)) {
+                  <ion-button fill="clear" class="btn-eliminar" title="Inactivar" color="danger" (click)="cambiarEstatus(empresa)">
+                    <ion-icon slot="icon-only" name="ban-outline"></ion-icon>
+                  </ion-button>
+                } @else {
+                  <ion-button fill="clear" title="Reactivar" color="success" (click)="cambiarEstatus(empresa)">
+                    <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+                  </ion-button>
+                }
               </td>
             </tr>
           } @empty {

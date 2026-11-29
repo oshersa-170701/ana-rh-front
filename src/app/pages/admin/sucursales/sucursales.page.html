@@ -14,6 +14,8 @@
       </ion-button>
     </div>
 
+    <app-filtro-busqueda [(texto)]="busqueda" [(estado)]="estado" placeholder="Buscar por nombre, dirección o empresa" [total]="visibles.length" />
+
     <div class="table-responsive">
       <table class="custom-table">
         <thead>
@@ -28,7 +30,7 @@
         </thead>
         <tbody>
           
-          @for (sucursal of sucursales; track sucursal.id) {
+          @for (sucursal of visibles; track sucursal.id) {
             <tr>
               <td class="uuid-text">{{ (sucursal.id?.substring(0, 8) ?? '').toUpperCase() }}...</td>
               
@@ -49,9 +51,15 @@
                   <ion-icon slot="icon-only" name="create-outline"></ion-icon>
                 </ion-button>
                 
-                <ion-button fill="clear" class="btn-eliminar" title="Eliminar" color="danger"  (click)="confirmarEliminacion(sucursal)">
-                  <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
-                </ion-button>
+                @if (sucursal.activo !== false) {
+                  <ion-button fill="clear" class="btn-eliminar" title="Inactivar" color="danger" (click)="cambiarEstado(sucursal)">
+                    <ion-icon slot="icon-only" name="ban-outline"></ion-icon>
+                  </ion-button>
+                } @else {
+                  <ion-button fill="clear" title="Reactivar" color="success" (click)="cambiarEstado(sucursal)">
+                    <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+                  </ion-button>
+                }
               </td>
             </tr>
           } @empty {

@@ -14,7 +14,7 @@
     <span>Sucursal</span>
     @if (eligeSucursal) {
       <select [(ngModel)]="sucursalId" (change)="cambiarSucursal()" aria-label="Sucursal activa">
-        <option value="">Todas las sucursales</option>
+        @if (todaLaEmpresa) { <option value="">Todas las sucursales</option> }
         @for (s of sucursales; track s.id) { <option [value]="s.id">{{ s.nombre }}</option> }
       </select>
     } @else {

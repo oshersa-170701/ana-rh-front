@@ -17,6 +17,8 @@ import { Empresa, Empresas as EmpresasService } from 'src/app/services/empresas'
 import { Horario, HorariosService } from 'src/app/services/horarios';
 import { Sucursal, SucursalesService } from 'src/app/services/sucursales';
 import { fechaLocalISO } from 'src/app/services/asistencias';
+import { FiltroBusquedaComponent } from 'src/app/components/filtro-busqueda/filtro-busqueda.component';
+import { estaActivo, FiltroEstado, filtrarEmpleados } from 'src/app/utils/filtro-personas';
 
 function sumarDias(fecha: string, dias: number): string {
   const d = new Date(`${fecha}T12:00:00`);
@@ -29,7 +31,7 @@ function sumarDias(fecha: string, dias: number): string {
   templateUrl: './calendario.page.html',
   styleUrls: ['./calendario.page.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, IonContent, IonSpinner, AppHeaderComponent],
+  imports: [CommonModule, FormsModule, IonContent, IonSpinner, AppHeaderComponent, FiltroBusquedaComponent],
 })
 export class CalendarioPage implements OnInit {
   readonly tiposExcepcion = TIPOS_EXCEPCION;
@@ -103,9 +105,20 @@ export class CalendarioPage implements OnInit {
       this.cargarInhabiles();
     }
     this.empleadosService.getEmpleados().subscribe({
-      next: (e) => (this.empleados = e.filter((x) => !!x.estatus && !!x.sucursal_id)),
+      next: (e) => (this.empleados = e.filter((x) => !!x.sucursal_id)),
     });
     this.horariosService.listar().subscribe({ next: (h) => (this.horarios = h) });
+  }
+
+  busquedaEmpleado = '';
+  estadoEmpleado: FiltroEstado = 'activos';
+  readonly estaActivo = estaActivo;
+
+  /** Colaboradores del selector (búsqueda + activos/inactivos); conserva el elegido. */
+  get empleadosVisibles(): Empleado[] {
+    const lista = filtrarEmpleados(this.empleados, this.busquedaEmpleado, this.estadoEmpleado);
+    const elegido = this.empleados.find((e) => e.id === this.empleadoId);
+    return elegido && !lista.includes(elegido) ? [elegido, ...lista] : lista;
   }
 
   // ── Días inhábiles ────────────────────────────────────────

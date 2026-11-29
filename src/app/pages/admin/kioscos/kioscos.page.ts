@@ -134,30 +134,6 @@ export class KioscosPage implements OnInit {
     await alerta.present();
   }
 
-  async eliminar(kiosco: Kiosco) {
-    const alerta = await this.alertCtrl.create({
-      header: 'Eliminar kiosco',
-      message: `La tableta "${kiosco.nombre}" ya no podrá registrar asistencias. Sus checadas anteriores se conservan.`,
-      buttons: [
-        { text: 'Cancelar', role: 'cancel' },
-        {
-          text: 'Eliminar',
-          role: 'destructive',
-          cssClass: 'alert-button-cancel-red',
-          handler: () => {
-            this.kioscosService.eliminar(kiosco.id).subscribe({
-              next: () => {
-                this.toast('Kiosco eliminado', 'success');
-                this.cargar();
-              },
-              error: () => this.toast('No se pudo eliminar el kiosco', 'danger'),
-            });
-          },
-        },
-      ],
-    });
-    await alerta.present();
-  }
 
   async copiar() {
     if (!this.codigoVisible) return;

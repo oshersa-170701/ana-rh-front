@@ -106,12 +106,13 @@
       </div>
     </div>
 
+    <app-filtro-busqueda [(texto)]="busquedaEmpleado" [(estado)]="estadoEmpleado" [total]="empleadosVisibles.length" />
     <label class="campo ancho">
       <span>Colaborador</span>
       <select [(ngModel)]="empleadoId" (change)="cargarExcepciones()">
         <option value="">Selecciona…</option>
-        @for (e of empleados; track e.id) {
-          <option [value]="e.id">{{ e.nombre_completo }}{{ veTodaLaEmpresa && e.sucursal?.nombre ? ' · ' + e.sucursal?.nombre : '' }}</option>
+        @for (e of empleadosVisibles; track e.id) {
+          <option [value]="e.id">{{ e.nombre_completo }}{{ veTodaLaEmpresa && e.sucursal?.nombre ? ' · ' + e.sucursal?.nombre : '' }}{{ estaActivo(e.estatus) ? '' : ' (inactivo)' }}</option>
         }
       </select>
     </label>
