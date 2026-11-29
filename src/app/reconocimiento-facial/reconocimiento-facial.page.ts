@@ -157,12 +157,6 @@ export class ReconocimientoFacialPage implements OnInit, OnDestroy {
     });
   }
 
-  /** Quita la activación de esta tableta (pide confirmación). */
-  desactivar() {
-    if (!confirm('¿Desactivar este kiosco? Se necesitará el código para volver a usarlo.')) return;
-    this.alPerderAutorizacion('');
-  }
-
   private alActivar(sesion: SesionKiosco) {
     this.sesionKiosco = sesion;
     this.verificandoKiosco = false;
