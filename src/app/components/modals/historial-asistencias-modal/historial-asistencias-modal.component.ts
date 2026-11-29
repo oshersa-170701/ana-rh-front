@@ -17,8 +17,10 @@ import { closeOutline } from 'ionicons/icons';
 
 import { ResumenAsistenciasComponent } from '../../resumen-asistencias/resumen-asistencias.component';
 import { VerIncidenciaModalComponent } from '../ver-indicencia-modal/ver-indicencia-modal.component';
+import { CorregirAsistenciaModalComponent } from '../corregir-asistencia-modal/corregir-asistencia-modal.component';
 import {
   AsistenciasService,
+  DiaAsistencia,
   ResumenAsistencias,
   rangoMesActual,
   rangoUltimosDias,
@@ -104,6 +106,17 @@ export class HistorialAsistenciasModalComponent implements OnInit {
       componentProps: { incidenciaData: incidencia },
     });
     await modal.present();
+  }
+
+  async corregir(dia: DiaAsistencia) {
+    const modal = await this.modalCtrl.create({
+      component: CorregirAsistenciaModalComponent,
+      cssClass: 'modal-historial',
+      componentProps: { empleado: dia.empleado, fecha: dia.fecha },
+    });
+    await modal.present();
+    const { data } = await modal.onDidDismiss();
+    if (data?.cambios) this.cargar();
   }
 
   cerrar() {

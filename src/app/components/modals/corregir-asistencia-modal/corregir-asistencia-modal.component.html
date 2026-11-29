@@ -1,0 +1,112 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-title>Corregir asistencia</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cerrar()" aria-label="Cerrar">
+        <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding contenido">
+  <div class="cuerpo">
+
+    <div class="contexto">
+      @if (empleadoFijo) {
+        <div class="dato">
+          <span>Colaborador</span>
+          <strong>{{ nombreEmpleado }}</strong>
+        </div>
+        <div class="dato">
+          <span>Fecha</span>
+          <strong>{{ fecha }}</strong>
+        </div>
+      } @else {
+        <label class="campo">
+          <span>Colaborador</span>
+          <select [(ngModel)]="empleadoId" (change)="cargar()">
+            <option value="">Selecciona…</option>
+            @for (e of empleados; track e.id) { <option [value]="e.id">{{ e.nombre_completo }}</option> }
+          </select>
+        </label>
+        <label class="campo">
+          <span>Fecha</span>
+          <input type="date" [(ngModel)]="fecha" [max]="hoy" (change)="cargar()">
+        </label>
+      }
+    </div>
+
+    <label class="campo">
+      <span>Motivo de la corrección</span>
+      <textarea [(ngModel)]="motivo" rows="2" maxlength="500"
+                placeholder="Ej. Olvidó checar la salida; confirmado con el registro de vigilancia"></textarea>
+      <small [class.ok]="motivoValido">Obligatorio, mínimo 10 caracteres. Queda en la bitácora con tu nombre.</small>
+    </label>
+
+    @if (error) {
+      <div class="aviso-error">{{ error }}</div>
+    }
+
+    @if (!empleadoId) {
+      <p class="ayuda">Selecciona un colaborador para ver sus checadas.</p>
+    } @else if (cargando) {
+      <div class="cargando"><ion-spinner name="crescent"></ion-spinner></div>
+    } @else {
+      <div class="eventos">
+        @for (fila of filas; track fila.tipo) {
+          <div class="evento" [class.falta]="!fila.evento">
+            <div class="evento-info">
+              <strong>{{ fila.etiqueta }}</strong>
+              @if (fila.evento) {
+                <span class="sub">
+                  Registrada {{ fila.evento.hora.slice(0, 5) }} ·
+                  {{ fila.evento.metodo_validacion === 'MANUAL' ? 'manual' : 'kiosco' }}
+                </span>
+              } @else {
+                <span class="sub">Sin registro</span>
+              }
+            </div>
+
+            <input type="time" [(ngModel)]="fila.hora" [attr.aria-label]="'Hora de ' + fila.etiqueta">
+
+            <div class="evento-acciones">
+              @if (guardando === fila.tipo) {
+                <ion-spinner name="dots"></ion-spinner>
+              } @else if (fila.evento) {
+                <button type="button" class="btn-primario" [disabled]="!horaCambiada(fila) || !!guardando"
+                        (click)="guardarHora(fila)">Guardar</button>
+                <button type="button" class="btn-peligro" [disabled]="!!guardando" (click)="eliminar(fila)">Eliminar</button>
+              } @else {
+                <button type="button" class="btn-primario" [disabled]="!fila.hora || !!guardando"
+                        (click)="agregar(fila)">Agregar</button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <section class="bitacora">
+        <h3>Bitácora del día</h3>
+        @if (historial.length === 0) {
+          <p class="ayuda">Sin correcciones para este día.</p>
+        } @else {
+          <ul>
+            @for (c of historial; track c.id) {
+              <li>
+                <div>
+                  <strong>{{ accionTexto(c) }} {{ etiqueta(c.tipo_evento).toLowerCase() }}</strong>
+                  @if (c.accion === 'EDITAR') { de {{ c.hora_anterior?.slice(0, 5) }} a {{ c.hora_nueva?.slice(0, 5) }} }
+                  @else if (c.accion === 'CREAR') { a las {{ c.hora_nueva?.slice(0, 5) }} }
+                  @else { ({{ c.hora_anterior?.slice(0, 5) }}) }
+                </div>
+                <div class="motivo">“{{ c.motivo }}”</div>
+                <div class="sub">{{ c.realizado_por_nombre || c.realizado_por_rol }} · {{ c.created_at | date: 'dd/MM/yyyy HH:mm' }}</div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+  </div>
+</ion-content>

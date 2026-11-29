@@ -19,7 +19,31 @@ export interface AsistenciaResponse {
   };
 }
 
-export type EstadoDia = 'COMPLETO' | 'EN_CURSO' | 'SIN_SALIDA' | 'INCOMPLETO' | 'SIN_REGISTRO';
+export type TipoEventoAsistencia = 'ENTRADA' | 'INICIO_ALMUERZO' | 'FIN_ALMUERZO' | 'SALIDA';
+
+export interface EventoDia {
+  id: string;
+  tipo_evento: TipoEventoAsistencia;
+  hora: string;
+  metodo_validacion: 'FACIAL' | 'MANUAL';
+  motivo_correccion: string | null;
+}
+
+export interface CorreccionAsistencia {
+  id: string;
+  asistencia_id: string;
+  fecha: string;
+  tipo_evento: TipoEventoAsistencia;
+  accion: 'CREAR' | 'EDITAR' | 'ELIMINAR';
+  hora_anterior: string | null;
+  hora_nueva: string | null;
+  motivo: string;
+  realizado_por_nombre: string | null;
+  realizado_por_rol: string;
+  created_at: string;
+}
+
+export type EstadoDia ='COMPLETO' | 'EN_CURSO' | 'SIN_SALIDA' | 'INCOMPLETO' | 'SIN_REGISTRO';
 
 /** Una fila del resumen: un empleado en un día. */
 export interface DiaAsistencia {
@@ -42,6 +66,8 @@ export interface DiaAsistencia {
   horario: { nombre: string; hora_entrada: string; hora_salida: string } | null;
   minutos_retardo: number | null;
   metodo: 'FACIAL' | 'MANUAL' | 'MIXTO' | null;
+  eventos: EventoDia[];
+  corregido: boolean;
   estado: EstadoDia;
   incidencias: any[];
 }
@@ -112,5 +138,30 @@ export class AsistenciasService {
       if (valor) params = params.set(clave, valor);
     }
     return this.http.get<ResumenAsistencias>(`${this.apiUrl}/resumen`, { params });
+  }
+
+  // ── Correcciones auditadas ──────────────────────────────
+
+  getCorrecciones(empleadoId: string, desde: string, hasta: string): Observable<CorreccionAsistencia[]> {
+    const params = new HttpParams().set('empleado_id', empleadoId).set('desde', desde).set('hasta', hasta);
+    return this.http.get<CorreccionAsistencia[]>(`${this.apiUrl}/correcciones`, { params });
+  }
+
+  crearCorreccion(payload: {
+    empleado_id: string;
+    fecha: string;
+    tipo_evento: TipoEventoAsistencia;
+    hora: string;
+    motivo: string;
+  }): Observable<unknown> {
+    return this.http.post(`${this.apiUrl}/correcciones`, payload);
+  }
+
+  editarCorreccion(asistenciaId: string, hora: string, motivo: string): Observable<unknown> {
+    return this.http.patch(`${this.apiUrl}/correcciones/${asistenciaId}`, { hora, motivo });
+  }
+
+  eliminarCorreccion(asistenciaId: string, motivo: string): Observable<unknown> {
+    return this.http.delete(`${this.apiUrl}/correcciones/${asistenciaId}`, { body: { motivo } });
   }
 }

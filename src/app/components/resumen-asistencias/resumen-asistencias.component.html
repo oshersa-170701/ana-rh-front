@@ -39,6 +39,7 @@
             <th>Horas</th>
             <th>Estado</th>
             <th>Incidencias</th>
+            @if (puedeCorregir) { <th><span class="sr-only">Corregir</span></th> }
           </tr>
         </thead>
         <tbody>
@@ -79,8 +80,8 @@
               <td class="horas">{{ duracion(dia.minutos_trabajados) }}</td>
               <td>
                 <span class="estado" [ngClass]="estado(dia).clase">{{ estado(dia).texto }}</span>
-                @if (dia.metodo === 'MANUAL' || dia.metodo === 'MIXTO') {
-                  <span class="metodo">{{ dia.metodo }}</span>
+                @if (dia.corregido) {
+                  <span class="metodo" title="Tiene checadas capturadas o corregidas a mano">✎ corregido</span>
                 }
               </td>
               <td>
@@ -102,6 +103,14 @@
                   }
                 </div>
               </td>
+              @if (puedeCorregir) {
+                <td>
+                  <ion-button fill="clear" size="small" class="btn-registrar"
+                              title="Corregir checadas del día" (click)="corregir.emit(dia)">
+                    <ion-icon slot="icon-only" name="create-outline"></ion-icon>
+                  </ion-button>
+                </td>
+              }
             </tr>
           }
         </tbody>

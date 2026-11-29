@@ -7,6 +7,7 @@ import { AppHeaderComponent } from 'src/app/components/app-header/app-header.com
 import { ResumenAsistenciasComponent } from 'src/app/components/resumen-asistencias/resumen-asistencias.component';
 import { RegistrarIncidenciaModalComponent } from 'src/app/components/modals/registrar-incidencia-modal/registrar-incidencia-modal.component';
 import { VerIncidenciaModalComponent } from 'src/app/components/modals/ver-indicencia-modal/ver-indicencia-modal.component';
+import { CorregirAsistenciaModalComponent } from 'src/app/components/modals/corregir-asistencia-modal/corregir-asistencia-modal.component';
 import {
   AsistenciasService,
   DiaAsistencia,
@@ -151,6 +152,20 @@ export class AsistenciasPage implements OnInit {
     await modal.present();
     await modal.onDidDismiss();
     this.cargar();
+  }
+
+  /** Corregir un día de la tabla, o capturar uno sin checadas si no se pasa día. */
+  async abrirCorreccion(dia: DiaAsistencia | null = null) {
+    const modal = await this.modalCtrl.create({
+      component: CorregirAsistenciaModalComponent,
+      cssClass: 'modal-historial',
+      componentProps: dia
+        ? { empleado: dia.empleado, fecha: dia.fecha }
+        : { empleados: this.empleadosFiltrados, fecha: this.hasta },
+    });
+    await modal.present();
+    const { data } = await modal.onDidDismiss();
+    if (data?.cambios) this.cargar();
   }
 
   async abrirModalVerIncidencia(incidencia: any) {

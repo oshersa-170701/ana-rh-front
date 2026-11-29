@@ -52,6 +52,8 @@
       <app-resumen-asistencias
         [resumen]="resumen"
         [mostrarEmpleado]="false"
+        [puedeCorregir]="true"
+        (corregir)="corregir($event)"
         (verIncidencia)="verIncidencia($event)">
       </app-resumen-asistencias>
     </div>

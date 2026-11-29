@@ -2,7 +2,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonButton, IonIcon } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { documentTextOutline } from 'ionicons/icons';
+import { createOutline, documentTextOutline } from 'ionicons/icons';
 import { DiaAsistencia, EstadoDia, ResumenAsistencias } from 'src/app/services/asistencias';
 
 const ESTADOS: Record<EstadoDia, { texto: string; clase: string }> = {
@@ -33,13 +33,17 @@ export class ResumenAsistenciasComponent {
   /** Solo el supervisor puede registrar incidencias. */
   @Input() puedeRegistrarIncidencia = false;
 
+  /** Supervisor y superadmin pueden corregir checadas (con motivo y bitácora). */
+  @Input() puedeCorregir = false;
+
   @Output() verIncidencia = new EventEmitter<any>();
+  @Output() corregir = new EventEmitter<DiaAsistencia>();
   @Output() registrarIncidencia = new EventEmitter<DiaAsistencia['empleado']>();
 
   readonly urlBase = 'http://localhost:3000/';
 
   constructor() {
-    addIcons({ documentTextOutline });
+    addIcons({ documentTextOutline, createOutline });
   }
 
   get dias(): DiaAsistencia[] {

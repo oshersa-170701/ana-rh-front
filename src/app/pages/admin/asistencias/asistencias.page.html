@@ -4,8 +4,11 @@
   <div class="panel-container">
 
     <div class="panel-header">
-      <h2>Asistencia diaria</h2>
-      <p>Una fila por colaborador y día: entrada, almuerzo, salida y horas trabajadas.</p>
+      <div>
+        <h2>Asistencia diaria</h2>
+        <p>Una fila por colaborador y día: entrada, almuerzo, salida y horas trabajadas.</p>
+      </div>
+      <button type="button" class="btn-principal" (click)="abrirCorreccion()">Capturar checada</button>
     </div>
 
     <div class="filtros">
@@ -68,6 +71,8 @@
           [resumen]="resumen"
           [mostrarSucursal]="esSuperadmin"
           [puedeRegistrarIncidencia]="!esSuperadmin"
+          [puedeCorregir]="true"
+          (corregir)="abrirCorreccion($event)"
           (verIncidencia)="abrirModalVerIncidencia($event)"
           (registrarIncidencia)="abrirModalIncidencia($event)">
         </app-resumen-asistencias>

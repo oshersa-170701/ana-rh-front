@@ -152,8 +152,18 @@
 .estado-alerta { background: #ffedd5; color: #9a3412; }
 .estado-neutro { background: #f1f5f9; color: #475569; }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .metodo {
-  margin-left: 6px;
+  display: block;
+  margin-top: 3px;
   font-size: 0.7rem;
   font-weight: 700;
   color: #7c3aed;
