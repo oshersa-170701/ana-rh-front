@@ -341,3 +341,116 @@
     filter: grayscale(0.6);
   }
 }
+
+// ── Activación del kiosco ───────────────────────────────────
+.kiosco-info {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.kiosco-desactivar {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 0.75rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.kiosco-verificando {
+  text-align: center;
+  color: #64748b;
+}
+
+.activacion-panel {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-top: 4px solid #1e40af;
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+
+  p {
+    margin: 0;
+    color: #475569;
+    font-size: 0.92rem;
+  }
+
+  input {
+    height: 52px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 0 14px;
+    font-size: 1.1rem;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    text-align: center;
+
+    &:focus {
+      outline: none;
+      border-color: #1e40af;
+      box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.12);
+    }
+  }
+
+  button {
+    height: 48px;
+    border: none;
+    border-radius: 10px;
+    background: #1e40af;
+    color: #fff;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+  }
+}
+
+.activacion-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.88rem;
+}
+
+.suspendido-panel {
+  border-top-color: #dc2626;
+
+  h2 { color: #b91c1c; }
+}
+
+// La cámara se oculta (sin quitarla del DOM) mientras el kiosco no esté activado
+.camera-container.oculto {
+  display: none !important;
+}
+
+.activacion-panel input {
+  background: #ffffff;
+  color: #0f172a;
+
+  &::placeholder { color: #94a3b8; }
+}

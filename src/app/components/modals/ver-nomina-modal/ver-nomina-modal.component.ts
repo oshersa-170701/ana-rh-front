@@ -1,4 +1,5 @@
-import { ArchivoUrlPipe, urlArchivo } from 'src/app/pipes/archivo-url.pipe';
+import { ImagenSeguraPipe } from 'src/app/pipes/imagen-segura.pipe';
+import { urlArchivo } from 'src/app/pipes/archivo-url.pipe';
 import { Color } from './../../../../../node_modules/jspdf-autotable/dist/index.d';
 import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -24,7 +25,7 @@ import { documentAttachOutline, arrowBackOutline, shieldCheckmarkOutline, cashOu
   templateUrl: './ver-nomina-modal.component.html',
   styleUrls: ['./ver-nomina-modal.component.scss'],
   standalone: true,
-  imports: [ArchivoUrlPipe, IonButtons, IonIcon, 
+  imports: [ImagenSeguraPipe, IonButtons, IonIcon, 
     IonHeader, 
     IonToolbar, 
     IonTitle, 

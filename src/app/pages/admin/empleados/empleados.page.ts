@@ -1,4 +1,4 @@
-import { ArchivoUrlPipe } from 'src/app/pipes/archivo-url.pipe';
+import { ImagenSeguraPipe } from 'src/app/pipes/imagen-segura.pipe';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -26,7 +26,7 @@ import { EditarEmpleadoSuperadminComponent } from 'src/app/components/modals/edi
   templateUrl: './empleados.page.html',
   styleUrls: ['./empleados.page.scss'],
   standalone: true,
-  imports: [ArchivoUrlPipe, 
+  imports: [ImagenSeguraPipe, 
     IonContent,
     IonButton,
     IonIcon,

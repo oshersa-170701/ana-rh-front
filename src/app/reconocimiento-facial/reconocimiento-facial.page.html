@@ -3,9 +3,46 @@
     <div class="header-branding">
       <h1>Reconocimiento Facial</h1>
       <p>Sistema de Acceso Biométrico</p>
+      @if (sesionKiosco) {
+        <div class="kiosco-info">
+          📍 {{ sesionKiosco.nombre }} · {{ sesionKiosco.sucursal_nombre }}
+          <button type="button" class="kiosco-desactivar" (click)="desactivar()">Desactivar</button>
+        </div>
+      }
     </div>
 
-    <div class="camera-container">
+    @if (verificandoKiosco) {
+      <p class="kiosco-verificando">Verificando kiosco…</p>
+    } @else if (suspendido) {
+      <div class="activacion-panel suspendido-panel" role="alert">
+        <h2>Kiosco suspendido</h2>
+        <p>
+          Este kiosco está suspendido temporalmente y no puede registrar asistencias.
+          Contacta al administrador del sistema. En cuanto lo reactive, vuelve a funcionar
+          sin necesidad de un código nuevo.
+        </p>
+        <button type="button" (click)="verificarKiosco()">Reintentar</button>
+      </div>
+    } @else if (!sesionKiosco) {
+      <form class="activacion-panel" (ngSubmit)="activar()">
+        <h2>Activar este kiosco</h2>
+        <p>
+          Pide al administrador del sistema el código de activación de esta tableta
+          y escríbelo aquí. Solo se hace una vez por tableta.
+        </p>
+        <input type="text" name="codigo" [(ngModel)]="codigoIngresado"
+               placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters"
+               spellcheck="false" aria-label="Código de activación">
+        @if (errorActivacion) {
+          <div class="activacion-error">{{ errorActivacion }}</div>
+        }
+        <button type="submit" [disabled]="activando || !codigoIngresado.trim()">
+          {{ activando ? 'Verificando…' : 'Activar kiosco' }}
+        </button>
+      </form>
+    }
+
+    <div class="camera-container" [class.oculto]="!sesionKiosco">
       <video #videoElement autoplay muted playsinline (play)="onVideoPlay()"></video>
       <canvas #canvasElement></canvas>
       <div class="scanner-line"></div>

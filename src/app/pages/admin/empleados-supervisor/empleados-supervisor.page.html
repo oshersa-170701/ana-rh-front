@@ -34,7 +34,7 @@
             
             <div class="col-foto">
               <ion-avatar class="tabla-avatar">
-                <img [src]="empleado.foto_perfil_url ? (empleado.foto_perfil_url | archivoUrl) : 'assets/placeholder-user.png'" alt="Avatar" />
+                <img [src]="empleado.foto_perfil_url ? (empleado.foto_perfil_url | imagenSegura | async) : 'assets/placeholder-user.png'" alt="Avatar" />
               </ion-avatar>
             </div>
 

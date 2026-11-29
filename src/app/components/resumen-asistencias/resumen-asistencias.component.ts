@@ -1,4 +1,4 @@
-import { ArchivoUrlPipe } from 'src/app/pipes/archivo-url.pipe';
+import { ImagenSeguraPipe } from 'src/app/pipes/imagen-segura.pipe';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonButton, IonIcon } from '@ionic/angular/standalone';
@@ -26,7 +26,7 @@ const ESTADOS: Record<EstadoDia, { texto: string; clase: string }> = {
   templateUrl: './resumen-asistencias.component.html',
   styleUrls: ['./resumen-asistencias.component.scss'],
   standalone: true,
-  imports: [ArchivoUrlPipe, CommonModule, IonButton, IonIcon],
+  imports: [ImagenSeguraPipe, CommonModule, IonButton, IonIcon],
 })
 export class ResumenAsistenciasComponent {
   @Input() resumen: ResumenAsistencias | null = null;

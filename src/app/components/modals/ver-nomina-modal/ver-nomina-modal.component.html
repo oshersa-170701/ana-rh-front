@@ -121,7 +121,7 @@
                   <div class="avatar-container">
                     @if (item.empleado?.foto_perfil_url) {
                       <img 
-                        [src]="item.empleado?.foto_perfil_url | archivoUrl" 
+                        [src]="item.empleado?.foto_perfil_url | imagenSegura | async" 
                         class="avatar-tabla" 
                         alt="Perfil"
                         (error)="item.empleado!.foto_perfil_url = ''" 

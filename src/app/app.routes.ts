@@ -35,6 +35,12 @@ export const routes: Routes = [
         data: { title: 'Asistencias', isHome: false }
       },
       {
+        path: 'kioscos',
+        loadComponent: () => import('./pages/admin/kioscos/kioscos.page').then(m => m.KioscosPage),
+        canActivate: [superadminGuard], // 👈 Solo superadmin: la activación de kioscos está ligada al cobro
+        data: { title: 'Kioscos', isHome: false }
+      },
+      {
         path: 'horarios',
         loadComponent: () => import('./pages/admin/horarios/horarios.page').then(m => m.HorariosPage),
         canActivate: [staffGuard], // 👈 Supervisor (su sucursal) y superadmin (todas)

@@ -1,4 +1,4 @@
-import { ArchivoUrlPipe } from 'src/app/pipes/archivo-url.pipe';
+import { ImagenSeguraPipe } from 'src/app/pipes/imagen-segura.pipe';
 import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -35,7 +35,7 @@ type Preset = '15' | 'mes' | '30' | '90' | null;
   templateUrl: './historial-asistencias-modal.component.html',
   styleUrls: ['./historial-asistencias-modal.component.scss'],
   standalone: true,
-  imports: [ArchivoUrlPipe, 
+  imports: [ImagenSeguraPipe, 
     CommonModule, FormsModule, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton,
     IonIcon, IonContent, IonSpinner, ResumenAsistenciasComponent,
   ],
