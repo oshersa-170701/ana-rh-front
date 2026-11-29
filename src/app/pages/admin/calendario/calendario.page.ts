@@ -46,7 +46,7 @@ export class CalendarioPage implements OnInit {
   empresaId = '';
   inhabiles: DiaInhabil[] = [];
   cargandoInhabiles = false;
-  nuevoInhabil = { fecha: '', nombre: '', tipo: 'CIERRE' as TipoInhabil, se_paga: true, sucursal_id: '' };
+  nuevoInhabil = { fecha: '', nombre: '', tipo: 'CIERRE' as TipoInhabil, se_paga: true, sucursal_id: '', alcance: 'EMPRESA' as 'EMPRESA' | 'SUCURSAL' };
   errorInhabil = '';
 
   // ── Excepciones ──
@@ -141,10 +141,11 @@ export class CalendarioPage implements OnInit {
         se_paga: d.se_paga,
         ...(this.esSuperadmin && { tenant_id: this.empresaId }),
         ...(this.esSuperadmin && d.sucursal_id && { sucursal_id: d.sucursal_id }),
+        ...(!this.esSuperadmin && { alcance: d.alcance }),
       })
       .subscribe({
         next: () => {
-          this.nuevoInhabil = { fecha: '', nombre: '', tipo: 'CIERRE', se_paga: true, sucursal_id: '' };
+          this.nuevoInhabil = { fecha: '', nombre: '', tipo: 'CIERRE', se_paga: true, sucursal_id: '', alcance: d.alcance };
           this.toast('Día inhábil registrado', 'success');
           this.cargarInhabiles();
         },
@@ -153,7 +154,7 @@ export class CalendarioPage implements OnInit {
   }
 
   cargarFestivos() {
-    this.calendarioService.cargarFestivosOficiales(this.empresaId, this.anio).subscribe({
+    this.calendarioService.cargarFestivosOficiales(this.esSuperadmin ? this.empresaId : undefined, this.anio).subscribe({
       next: (r) => {
         this.toast(`Festivos ${this.anio}: ${r.agregados} agregados${r.omitidos ? `, ${r.omitidos} ya existían` : ''}`, 'success');
         this.cargarInhabiles();
@@ -162,8 +163,9 @@ export class CalendarioPage implements OnInit {
     });
   }
 
-  puedeBorrarInhabil(d: DiaInhabil): boolean {
-    return this.esSuperadmin || !!d.sucursal_id;
+  /** La lista ya viene acotada a la empresa (y sucursal) del usuario. */
+  puedeBorrarInhabil(_d: DiaInhabil): boolean {
+    return true;
   }
 
   async eliminarInhabil(d: DiaInhabil) {

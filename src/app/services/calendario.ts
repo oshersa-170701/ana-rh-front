@@ -66,15 +66,16 @@ export class CalendarioService {
     nombre: string;
     tipo: TipoInhabil;
     se_paga: boolean;
+    alcance?: 'EMPRESA' | 'SUCURSAL';
     tenant_id?: string;
     sucursal_id?: string;
   }): Observable<DiaInhabil> {
     return this.http.post<DiaInhabil>(`${this.url}/inhabiles`, datos);
   }
 
-  cargarFestivosOficiales(tenantId: string, anio: number): Observable<{ agregados: number; omitidos: number }> {
+  cargarFestivosOficiales(tenantId: string | undefined, anio: number): Observable<{ agregados: number; omitidos: number }> {
     return this.http.post<{ agregados: number; omitidos: number }>(`${this.url}/inhabiles/festivos-oficiales`, {
-      tenant_id: tenantId,
+      ...(tenantId && { tenant_id: tenantId }),
       anio,
     });
   }

@@ -17,19 +17,19 @@
       </div>
     </div>
 
-    @if (esSuperadmin) {
-      <div class="fila">
+    <div class="fila">
+      @if (esSuperadmin) {
         <label class="campo">
           <span>Empresa</span>
           <select [(ngModel)]="empresaId" (change)="cargarInhabiles()">
             @for (e of empresas; track e.id) { <option [value]="e.id">{{ e.nombre }}</option> }
           </select>
         </label>
-        <button type="button" class="btn-secundario" [disabled]="!empresaId" (click)="cargarFestivos()">
-          Cargar festivos oficiales {{ anio }}
-        </button>
-      </div>
-    }
+      }
+      <button type="button" class="btn-secundario" [disabled]="esSuperadmin && !empresaId" (click)="cargarFestivos()">
+        Cargar festivos oficiales {{ anio }}
+      </button>
+    </div>
 
     <form class="alta" (ngSubmit)="crearInhabil()">
       <label class="campo">
@@ -55,15 +55,21 @@
             @for (s of sucursalesDeEmpresa; track s.id) { <option [value]="s.id">{{ s.nombre }}</option> }
           </select>
         </label>
+      } @else {
+        <label class="campo">
+          <span>Aplica a</span>
+          <select name="alcance" [(ngModel)]="nuevoInhabil.alcance">
+            <option value="EMPRESA">Toda la empresa</option>
+            <option value="SUCURSAL">Solo mi sucursal</option>
+          </select>
+        </label>
       }
       <label class="check">
         <input type="checkbox" name="sePaga" [(ngModel)]="nuevoInhabil.se_paga"> Se paga
       </label>
       <button type="submit" class="btn-primario">Agregar</button>
     </form>
-    @if (!esSuperadmin) {
-      <p class="nota">Los días que agregues aplican solo a tu sucursal. Los de toda la empresa los registra el administrador.</p>
-    }
+    <p class="nota">Cada empresa administra sus propios días: los de "toda la empresa" aplican a todas sus sucursales.</p>
     @if (errorInhabil) { <div class="aviso-error">{{ errorInhabil }}</div> }
 
     @if (cargandoInhabiles) {
