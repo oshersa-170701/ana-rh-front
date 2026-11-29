@@ -12,7 +12,7 @@
 <ion-content class="ion-padding contenido">
   <div class="empleado">
     @if (empleado.foto_perfil_url) {
-      <img [src]="urlBase + empleado.foto_perfil_url" alt="" class="avatar">
+      <img [src]="empleado.foto_perfil_url | archivoUrl" alt="" class="avatar">
     } @else {
       <div class="avatar avatar-vacio">👤</div>
     }

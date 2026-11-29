@@ -18,7 +18,7 @@ export interface Empresa {
 })
 export class Empresas {
   // Asegúrate de tener tu URL base en el environment (ej: http://localhost:3000)
-    private apiUrl = 'http://localhost:3000/empresas';
+    private apiUrl = `${environment.apiUrl}/empresas`;
 
 
   constructor(private http: HttpClient) {}

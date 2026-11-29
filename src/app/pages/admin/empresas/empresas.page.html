@@ -35,7 +35,7 @@
                 <div class="avatar-container">
                   @if (empresa.logo_url) {
                     <img 
-                      [src]="empresa.logo_url.startsWith('data:') ? empresa.logo_url : 'http://localhost:3000/' + empresa.logo_url" 
+                      [src]="empresa.logo_url | archivoUrl" 
                       class="empresa-logo-img" 
                       alt="Logo"
                       (error)="empresa.logo_url = ''"

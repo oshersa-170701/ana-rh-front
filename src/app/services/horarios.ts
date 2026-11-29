@@ -1,3 +1,4 @@
+import { environment } from 'src/environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -45,7 +46,7 @@ export const DIAS_SEMANA = [
 
 @Injectable({ providedIn: 'root' })
 export class HorariosService {
-  private apiUrl = 'http://localhost:3000/horarios';
+  private apiUrl = `${environment.apiUrl}/horarios`;
 
   constructor(private http: HttpClient) {}
 

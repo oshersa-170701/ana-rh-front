@@ -53,7 +53,7 @@
                 <td>
                   <div class="colaborador">
                     @if (dia.empleado.foto_perfil_url) {
-                      <img [src]="urlBase + dia.empleado.foto_perfil_url" alt="" class="avatar">
+                      <img [src]="dia.empleado.foto_perfil_url | archivoUrl" alt="" class="avatar">
                     } @else {
                       <div class="avatar avatar-vacio">👤</div>
                     }

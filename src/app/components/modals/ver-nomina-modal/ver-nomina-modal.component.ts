@@ -1,3 +1,4 @@
+import { ArchivoUrlPipe, urlArchivo } from 'src/app/pipes/archivo-url.pipe';
 import { Color } from './../../../../../node_modules/jspdf-autotable/dist/index.d';
 import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -23,7 +24,7 @@ import { documentAttachOutline, arrowBackOutline, shieldCheckmarkOutline, cashOu
   templateUrl: './ver-nomina-modal.component.html',
   styleUrls: ['./ver-nomina-modal.component.scss'],
   standalone: true,
-  imports: [IonButtons, IonIcon, 
+  imports: [ArchivoUrlPipe, IonButtons, IonIcon, 
     IonHeader, 
     IonToolbar, 
     IonTitle, 
@@ -107,7 +108,7 @@ descargarPDF(detalle: NominaDetalleResponse) {
           urlFinalLogotipo = logo;
         } else {
           // Si es una ruta de archivo estático (ej: uploads/logos/logo.png), le pegamos el backend
-          urlFinalLogotipo = 'http://localhost:3000/' + logo;
+          urlFinalLogotipo = urlArchivo(logo);
         }
       }
 

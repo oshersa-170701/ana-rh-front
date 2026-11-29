@@ -1,3 +1,4 @@
+import { environment } from 'src/environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -28,8 +29,8 @@ export interface Empleado {
   providedIn: 'root'
 })
 export class EmpleadosService {
-  private apiUrl = 'http://localhost:3000/empleados';
-  private asistenciaUrl = 'http://localhost:3000/asistencias';
+  private apiUrl = `${environment.apiUrl}/empleados`;
+  private asistenciaUrl = `${environment.apiUrl}/asistencias`;
 
   constructor(private http: HttpClient) { }
 
@@ -59,12 +60,13 @@ export class EmpleadosService {
   }
 
   // 🤖 Tu método original de reconocimiento facial
-  reconocer(descriptor: number[]): Observable<EmpleadoIdentificado> {
-    return this.http.post<EmpleadoIdentificado>(`${`${this.apiUrl}/reconocer`}`, { descriptor });
+  /** Responde { reconocido: false } si el rostro no coincide con nadie. */
+  reconocer(descriptor: number[]): Observable<EmpleadoIdentificado | { reconocido: false }> {
+    return this.http.post<EmpleadoIdentificado | { reconocido: false }>(`${this.apiUrl}/reconocer`, { descriptor });
   }
   getSucursalesByTenant(tenantId: string): Observable<any[]> {
   // Cambia este endpoint según cómo tengas nombrada tu ruta de sucursales en NestJS
-  return this.http.get<any[]>(`http://localhost:3000/sucursales/tenant/${tenantId}`);
+  return this.http.get<any[]>(`${environment.apiUrl}/sucursales/tenant/${tenantId}`);
 }
 // 🔥 NUEVO MÉTODO: Guarda la checada seleccionada desde los botones de la tablet
   guardarAsistencia(payload: any): Observable<any> {

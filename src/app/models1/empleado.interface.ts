@@ -10,6 +10,7 @@ export interface EstadoBoton {
 
 /** Respuesta de POST /empleados/reconocer: empleado + estado del día para el kiosco. */
 export interface EmpleadoIdentificado {
+  reconocido: true;
   id: string;
   tenant_id: string;
   nombre: string;

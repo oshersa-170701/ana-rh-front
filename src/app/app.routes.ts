@@ -81,16 +81,9 @@ export const routes: Routes = [
     redirectTo: 'login',
     pathMatch: 'full',
   },
+  // Debe ser la última ruta: todo lo que no coincida regresa al login
   {
     path: '**',
     redirectTo: 'login'
   },
-  {
-    path: 'asistencias',
-    loadComponent: () => import('./pages/admin/asistencias/asistencias.page').then( m => m.AsistenciasPage)
-  },
-  {
-    path: 'nominas',
-    loadComponent: () => import('./pages/admin/nominas/nominas.page').then( m => m.NominasPage)
-  }
 ];

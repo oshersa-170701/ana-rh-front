@@ -1,3 +1,4 @@
+import { ArchivoUrlPipe } from 'src/app/pipes/archivo-url.pipe';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonButton, IonIcon } from '@ionic/angular/standalone';
@@ -25,7 +26,7 @@ const ESTADOS: Record<EstadoDia, { texto: string; clase: string }> = {
   templateUrl: './resumen-asistencias.component.html',
   styleUrls: ['./resumen-asistencias.component.scss'],
   standalone: true,
-  imports: [CommonModule, IonButton, IonIcon],
+  imports: [ArchivoUrlPipe, CommonModule, IonButton, IonIcon],
 })
 export class ResumenAsistenciasComponent {
   @Input() resumen: ResumenAsistencias | null = null;
@@ -43,7 +44,6 @@ export class ResumenAsistenciasComponent {
   @Output() corregir = new EventEmitter<DiaAsistencia>();
   @Output() registrarIncidencia = new EventEmitter<DiaAsistencia['empleado']>();
 
-  readonly urlBase = 'http://localhost:3000/';
 
   constructor() {
     addIcons({ documentTextOutline, createOutline });

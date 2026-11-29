@@ -36,7 +36,7 @@
                 <div class="avatar-container">
                   @if (empleado.foto_perfil_url) {
                     <img 
-                      [src]="'http://localhost:3000/' + empleado.foto_perfil_url" 
+                      [src]="empleado.foto_perfil_url | archivoUrl" 
                       class="supervisor-avatar-img" 
                       alt="Perfil"
                       (error)="empleado.foto_perfil_url = ''"

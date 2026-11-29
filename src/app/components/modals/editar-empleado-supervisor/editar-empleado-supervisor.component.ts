@@ -1,3 +1,4 @@
+import { urlArchivo } from 'src/app/pipes/archivo-url.pipe';
 import { Component, ElementRef, Input, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule, ModalController, ToastController } from '@ionic/angular';
@@ -54,7 +55,7 @@ export class EditarEmpleadoSupervisorComponent implements OnInit {
     });
 
     if (this.empleadoData.foto_perfil_url) {
-      this.imagePreview = `http://localhost:3000/${this.empleadoData.foto_perfil_url}`;
+      this.imagePreview = urlArchivo(this.empleadoData.foto_perfil_url);
     } else {
       this.imagePreview = null;
     }
@@ -62,7 +63,7 @@ export class EditarEmpleadoSupervisorComponent implements OnInit {
     this.obtenerSedesDelSupervisor();
 
     try {
-      const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
+      const MODEL_URL = 'assets/models'; // modelos locales (mismos que usa el kiosco)
       await faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL);
       await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
       await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);

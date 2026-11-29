@@ -1,3 +1,4 @@
+import { environment } from 'src/environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -134,7 +135,7 @@ export function rangoMesActual(): { desde: string; hasta: string } {
   providedIn: 'root'
 })
 export class AsistenciasService {
-  private apiUrl = 'http://localhost:3000/asistencias';
+  private apiUrl = `${environment.apiUrl}/asistencias`;
 
   constructor(private http: HttpClient) { }
 

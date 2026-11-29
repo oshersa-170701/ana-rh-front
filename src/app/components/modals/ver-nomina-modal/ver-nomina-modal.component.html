@@ -121,7 +121,7 @@
                   <div class="avatar-container">
                     @if (item.empleado?.foto_perfil_url) {
                       <img 
-                        [src]="'http://localhost:3000/' + item.empleado?.foto_perfil_url" 
+                        [src]="item.empleado?.foto_perfil_url | archivoUrl" 
                         class="avatar-tabla" 
                         alt="Perfil"
                         (error)="item.empleado!.foto_perfil_url = ''" 

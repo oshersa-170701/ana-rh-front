@@ -1,3 +1,4 @@
+import { environment } from 'src/environments/environment';
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -19,7 +20,7 @@ export interface Sucursal {
   providedIn: 'root'
 })
 export class SucursalesService {
-   private apiUrl = 'http://localhost:3000/sucursales';
+   private apiUrl = `${environment.apiUrl}/sucursales`;
 
   constructor(private http: HttpClient) {}
 

@@ -1,3 +1,4 @@
+import { ArchivoUrlPipe } from 'src/app/pipes/archivo-url.pipe';
 import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -34,7 +35,7 @@ type Preset = '15' | 'mes' | '30' | '90' | null;
   templateUrl: './historial-asistencias-modal.component.html',
   styleUrls: ['./historial-asistencias-modal.component.scss'],
   standalone: true,
-  imports: [
+  imports: [ArchivoUrlPipe, 
     CommonModule, FormsModule, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton,
     IonIcon, IonContent, IonSpinner, ResumenAsistenciasComponent,
   ],
@@ -42,7 +43,6 @@ type Preset = '15' | 'mes' | '30' | '90' | null;
 export class HistorialAsistenciasModalComponent implements OnInit {
   @Input() empleado!: { id?: string; nombre_completo: string; puesto?: string | null; foto_perfil_url?: string | null };
 
-  readonly urlBase = 'http://localhost:3000/';
 
   desde = '';
   hasta = '';

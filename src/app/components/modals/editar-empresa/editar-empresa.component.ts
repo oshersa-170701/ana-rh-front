@@ -1,3 +1,4 @@
+import { urlArchivo } from 'src/app/pipes/archivo-url.pipe';
 import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -70,7 +71,7 @@ export class EditarEmpresaComponent implements OnInit {
       if (this.empresaData.logo_url) {
         urlLogotipo = this.empresaData.logo_url.startsWith('data:') || this.empresaData.logo_url.startsWith('http')
           ? this.empresaData.logo_url
-          : `http://localhost:3000/${this.empresaData.logo_url}`;
+          : urlArchivo(this.empresaData.logo_url);
       }
 
       this.empresaEditada = {
