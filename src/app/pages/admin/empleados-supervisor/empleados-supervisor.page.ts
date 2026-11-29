@@ -1,3 +1,4 @@
+import { ImagenSeguraPipe } from 'src/app/pipes/imagen-segura.pipe';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,7 +10,8 @@ import { AppHeaderComponent } from "src/app/components/app-header/app-header.com
 import { Empleado, EmpleadosService } from 'src/app/services/empleados';
 import { AuthService } from 'src/app/services/auth';
 import { addIcons } from 'ionicons';
-import { addOutline, createOutline, trashOutline, checkmarkCircleOutline, alertCircleOutline } from 'ionicons/icons';
+import { addOutline, createOutline, trashOutline, checkmarkCircleOutline, alertCircleOutline, timeOutline } from 'ionicons/icons';
+import { HistorialAsistenciasModalComponent } from 'src/app/components/modals/historial-asistencias-modal/historial-asistencias-modal.component';
 
 import { AddEmpleadoModalComponent } from 'src/app/components/add-empleado-modal/add-empleado-modal.component';
 import { EditarEmpleadoSupervisorComponent } from 'src/app/components/modals/editar-empleado-supervisor/editar-empleado-supervisor.component';
@@ -19,7 +21,7 @@ import { EditarEmpleadoSupervisorComponent } from 'src/app/components/modals/edi
   templateUrl: './empleados-supervisor.page.html',
   styleUrls: ['./empleados-supervisor.page.scss'],
   standalone: true,
-  imports: [
+  imports: [ImagenSeguraPipe, 
     IonToolbar, IonHeader, IonContent, IonAvatar, IonBadge, IonFab, IonFabButton,
     IonIcon, IonButton, CommonModule, FormsModule, AppHeaderComponent
   ],
@@ -39,7 +41,7 @@ export class EmpleadosSupervisorPage implements OnInit {
     private alertCtrl: AlertController,
     private toastCtrl: ToastController
   ) {
-    addIcons({ addOutline, createOutline, trashOutline, checkmarkCircleOutline, alertCircleOutline });
+    addIcons({ addOutline, createOutline, trashOutline, checkmarkCircleOutline, alertCircleOutline, timeOutline });
   }
 
   ngOnInit() {
@@ -79,6 +81,15 @@ export class EmpleadosSupervisorPage implements OnInit {
     if (role === 'confirm' || role === undefined) {
       this.cargarPersonalLocal(); 
     }
+  }
+
+  async abrirHistorial(empleado: Empleado) {
+    const modal = await this.modalCtrl.create({
+      component: HistorialAsistenciasModalComponent,
+      cssClass: 'modal-historial',
+      componentProps: { empleado },
+    });
+    await modal.present();
   }
 
   async abrirModalEditar(empleado: Empleado) {

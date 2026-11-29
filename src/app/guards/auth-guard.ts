@@ -17,6 +17,20 @@ export const superadminGuard: CanActivateFn = (route, state) => {
   return false;
 };
 
+// 🛡️ Rutas compartidas por superadmin y supervisor (ej. Asistencias).
+// El backend vuelve a validar el rol y limita al supervisor a su sucursal.
+export const staffGuard: CanActivateFn = () => {
+  const authService = inject(AuthService);
+  const rol = authService.getUserRole();
+
+  if (authService.isLoggedIn() && (rol === 'superadmin' || rol === 'admin_sucursal')) {
+    return true;
+  }
+
+  authService.logout();
+  return false;
+};
+
 // 🛡️ CONTROL 2: Exclusivo para rutas del Supervisor de Sucursal (/personal-sucursal, etc.)
 export const supervisorGuard: CanActivateFn = (route, state) => {
   const authService = inject(AuthService);

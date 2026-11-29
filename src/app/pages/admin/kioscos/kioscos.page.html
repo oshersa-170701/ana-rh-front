@@ -1,0 +1,96 @@
+<app-header titulo="Kioscos" [esHome]="false"></app-header>
+
+<ion-content [fullscreen]="true" class="custom-bg">
+  <div class="panel-container">
+
+    <div class="panel-header">
+      <h2>Kioscos de checado</h2>
+      <p>
+        Cada tableta debe activarse con un código antes de poder reconocer rostros, y solo reconoce
+        y registra al personal de su sucursal. Si un cliente deja de pagar, suspende sus kioscos:
+        conservan su código y vuelven a funcionar al reactivarlos.
+      </p>
+    </div>
+
+    @if (codigoVisible) {
+      <div class="codigo-panel" role="status">
+        <div>
+          <strong>Código de activación de "{{ codigoVisible.kiosco }}"</strong>
+          <p>Escríbelo en la tableta, en la pantalla de Reconocimiento Facial. <b>No se volverá a mostrar.</b></p>
+        </div>
+        <code class="codigo">{{ codigoVisible.codigo }}</code>
+        <div class="codigo-acciones">
+          <button type="button" class="btn-secundario" (click)="copiar()">Copiar</button>
+          <button type="button" class="btn-primario" (click)="cerrarCodigo()">Ya lo anoté</button>
+        </div>
+      </div>
+    }
+
+    <form class="alta" (ngSubmit)="crear()">
+      <label class="campo">
+        <span>Nombre del kiosco</span>
+        <input type="text" name="nombre" [(ngModel)]="nombre" maxlength="100" placeholder="Ej. Tableta entrada principal">
+      </label>
+      <label class="campo">
+        <span>Sucursal</span>
+        <select name="sucursal" [(ngModel)]="sucursalId">
+          <option value="">Selecciona…</option>
+          @for (s of sucursales; track s.id) {
+            <option [value]="s.id">{{ s.nombre }}{{ s.empresa?.nombre ? ' · ' + s.empresa?.nombre : '' }}</option>
+          }
+        </select>
+      </label>
+      <button type="submit" class="btn-primario" [disabled]="creando">
+        {{ creando ? 'Creando…' : 'Registrar kiosco' }}
+      </button>
+    </form>
+    @if (error) {
+      <div class="aviso-error">{{ error }}</div>
+    }
+
+    @if (cargando) {
+      <div class="cargando"><ion-spinner name="crescent"></ion-spinner></div>
+    } @else if (kioscos.length === 0) {
+      <div class="vacio">Aún no hay kioscos registrados.</div>
+    } @else {
+      <div class="tabla-scroll">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th>Kiosco</th>
+              <th>Sucursal</th>
+              <th>Estado</th>
+              <th>Código</th>
+              <th>Último uso</th>
+              <th><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (k of kioscos; track k.id) {
+              <tr>
+                <td>
+                  <div class="nombre">{{ k.nombre }}</div>
+                  <div class="sub">Alta {{ k.created_at | date: 'dd/MM/yyyy' }}</div>
+                </td>
+                <td>{{ k.sucursal?.nombre }}<div class="sub">{{ k.empresa?.nombre }}</div></td>
+                <td>
+                  <span class="estado" [class.activo]="k.activo" [class.suspendido]="!k.activo">
+                    {{ k.activo ? 'Activo' : 'Suspendido' }}
+                  </span>
+                </td>
+                <td><code>…{{ k.token_pista }}</code></td>
+                <td>{{ k.ultimo_uso ? (k.ultimo_uso | date: 'dd/MM/yyyy HH:mm') : 'Sin activar' }}</td>
+                <td class="acciones">
+                  <button type="button" [class.btn-secundario]="k.activo" [class.btn-primario]="!k.activo"
+                          (click)="cambiarEstado(k)">{{ k.activo ? 'Suspender' : 'Reactivar' }}</button>
+                  <button type="button" class="btn-secundario" (click)="regenerar(k)">Nuevo código</button>
+                  <button type="button" class="btn-peligro" (click)="eliminar(k)">Eliminar</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</ion-content>

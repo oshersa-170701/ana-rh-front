@@ -39,3 +39,71 @@
   color: #dc2626 !important; // Rojo ejecutivo de alta visibilidad
   font-weight: 700 !important;
 }
+/* Modal ancho para el historial de asistencias */
+ion-modal.modal-historial {
+  --width: min(1040px, 96vw);
+  --height: min(780px, 92vh);
+  --border-radius: 14px;
+}
+
+/*
+ * Retroalimentación de botones (toda la app)
+ * -----------------------------------------------------
+ * Al pasar el cursor el botón se eleva y se ilumina; al presionarlo se hunde.
+ * El foco con teclado muestra un anillo. Respeta "reducir movimiento".
+ */
+button,
+ion-button,
+ion-fab-button,
+.btn {
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    filter 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+@media (hover: hover) {
+  button:not(:disabled):hover,
+  ion-button:not(.button-disabled):hover,
+  ion-fab-button:not(.fab-button-disabled):hover {
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+    box-shadow: 0 6px 14px -6px rgba(15, 23, 42, 0.35);
+    cursor: pointer;
+  }
+
+  /* Botones sin fondo (iconos, "clear"): solo un realce suave */
+  ion-button[fill='clear']:not(.button-disabled):hover,
+  ion-buttons ion-button:not(.button-disabled):hover {
+    box-shadow: none;
+    transform: scale(1.08);
+  }
+}
+
+button:not(:disabled):active,
+ion-button:not(.button-disabled):active,
+ion-fab-button:not(.fab-button-disabled):active {
+  transform: translateY(0) scale(0.96);
+  filter: brightness(0.94);
+  box-shadow: 0 2px 6px -3px rgba(15, 23, 42, 0.35);
+}
+
+button:focus-visible,
+ion-button.ion-focused {
+  outline: 3px solid rgba(30, 64, 175, 0.45);
+  outline-offset: 2px;
+}
+
+/* "Reducir movimiento": sin desplazamientos, pero se conserva el cambio de
+   brillo y sombra para que el usuario siga viendo qué va a seleccionar. */
+@media (prefers-reduced-motion: reduce) {
+  button,
+  ion-button,
+  ion-fab-button,
+  .btn {
+    transform: none !important;
+  }
+}

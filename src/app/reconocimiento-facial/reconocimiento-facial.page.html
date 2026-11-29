@@ -3,9 +3,45 @@
     <div class="header-branding">
       <h1>Reconocimiento Facial</h1>
       <p>Sistema de Acceso Biométrico</p>
+      @if (sesionKiosco) {
+        <div class="kiosco-info">
+          📍 {{ sesionKiosco.nombre }} · {{ sesionKiosco.sucursal_nombre }}
+        </div>
+      }
     </div>
 
-    <div class="camera-container">
+    @if (verificandoKiosco) {
+      <p class="kiosco-verificando">Verificando kiosco…</p>
+    } @else if (suspendido) {
+      <div class="activacion-panel suspendido-panel" role="alert">
+        <h2>Kiosco suspendido</h2>
+        <p>
+          Este kiosco está suspendido temporalmente y no puede registrar asistencias.
+          Contacta al administrador del sistema. En cuanto lo reactive, vuelve a funcionar
+          sin necesidad de un código nuevo.
+        </p>
+        <button type="button" (click)="verificarKiosco()">Reintentar</button>
+      </div>
+    } @else if (!sesionKiosco) {
+      <form class="activacion-panel" (ngSubmit)="activar()">
+        <h2>Activar este kiosco</h2>
+        <p>
+          Pide al administrador del sistema el código de activación de esta tableta
+          y escríbelo aquí. Solo se hace una vez por tableta.
+        </p>
+        <input type="text" name="codigo" [(ngModel)]="codigoIngresado"
+               placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters"
+               spellcheck="false" aria-label="Código de activación">
+        @if (errorActivacion) {
+          <div class="activacion-error">{{ errorActivacion }}</div>
+        }
+        <button type="submit" [disabled]="activando || !codigoIngresado.trim()">
+          {{ activando ? 'Verificando…' : 'Activar kiosco' }}
+        </button>
+      </form>
+    }
+
+    <div class="camera-container" [class.oculto]="!sesionKiosco">
       <video #videoElement autoplay muted playsinline (play)="onVideoPlay()"></video>
       <canvas #canvasElement></canvas>
       <div class="scanner-line"></div>
@@ -20,22 +56,46 @@
           <span class="puesto-badge">{{ empleadoIdentificado.puesto }}</span>
         </div>
 
+        @if (empleadoIdentificado.horario; as h) {
+          <p class="horario-texto">
+            🕘 {{ h.nombre }}: {{ h.hora_entrada }}–{{ h.hora_salida }}
+            @if (h.hora_inicio_comida) { · comida {{ h.hora_inicio_comida }}–{{ h.hora_fin_comida }} }
+          </p>
+        } @else {
+          <p class="horario-texto sin-horario">Sin horario asignado</p>
+        }
+        @if (etiquetaDiaHoy; as etiqueta) {
+          <p class="dia-especial">{{ etiqueta }}</p>
+        }
+
+        @if (empleadoIdentificado.registros.length) {
+          <div class="registros-hoy">
+            @for (r of empleadoIdentificado.registros; track r.tipo_evento) {
+              <span class="registro-chip">{{ etiqueta(r.tipo_evento) }} {{ r.hora }}</span>
+            }
+          </div>
+        }
+
         <div class="asistencia-actions">
-          <p class="instruccion-text">Selecciona la acción a registrar:</p>
-          
+          @if (hayBotonDisponible) {
+            <p class="instruccion-text">Selecciona la acción a registrar:</p>
+          } @else {
+            <p class="instruccion-text aviso">No hay registros disponibles en este momento.</p>
+          }
+
           <div class="botones-grid">
-            <button class="btn-asistencia entrada" (click)="registrarEvento('ENTRADA')">
-              🚪 Entrada
-            </button>
-            <button class="btn-asistencia inicio-comida" (click)="registrarEvento('INICIO_ALMUERZO')">
-              🍔 Iniciar Almuerzo
-            </button>
-            <button class="btn-asistencia fin-comida" (click)="registrarEvento('FIN_ALMUERZO')">
-              ☕ Regreso Almuerzo
-            </button>
-            <button class="btn-asistencia salida" (click)="registrarEvento('SALIDA')">
-              🏠 Salida
-            </button>
+            @for (accion of acciones; track accion.tipo) {
+              @let estado = empleadoIdentificado.botones[accion.tipo];
+              <button class="btn-asistencia" [ngClass]="accion.clase"
+                      [class.deshabilitado]="!estado.habilitado"
+                      [disabled]="!estado.habilitado || registrando"
+                      (click)="registrarEvento(accion.tipo)">
+                <span class="btn-titulo">{{ accion.icono }} {{ accion.texto }}</span>
+                @if (!estado.habilitado && estado.motivo) {
+                  <span class="btn-motivo">{{ estado.motivo }}</span>
+                }
+              </button>
+            }
           </div>
         </div>
 

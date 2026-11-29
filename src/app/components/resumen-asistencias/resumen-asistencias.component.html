@@ -1,0 +1,133 @@
+@if (resumen) {
+  <div class="kpis">
+    <div class="kpi">
+      <span class="kpi-valor">{{ resumen.totales.dias_con_asistencia }}</span>
+      <span class="kpi-texto">Días con asistencia</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-valor">{{ duracion(resumen.totales.minutos_trabajados) }}</span>
+      <span class="kpi-texto">Horas trabajadas</span>
+    </div>
+    <div class="kpi kpi-ok">
+      <span class="kpi-valor">{{ resumen.totales.dias_completos }}</span>
+      <span class="kpi-texto">Días completos</span>
+    </div>
+    <div class="kpi kpi-alerta">
+      <span class="kpi-valor">{{ resumen.totales.dias_sin_salida + resumen.totales.dias_incompletos }}</span>
+      <span class="kpi-texto">Sin salida / incompletos</span>
+    </div>
+    <div class="kpi kpi-falta">
+      <span class="kpi-valor">{{ resumen.totales.faltas }}</span>
+      <span class="kpi-texto">Faltas</span>
+    </div>
+    <div class="kpi kpi-alerta">
+      <span class="kpi-valor">{{ resumen.totales.retardos }}</span>
+      <span class="kpi-texto">Retardos</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-valor">{{ resumen.totales.incidencias }}</span>
+      <span class="kpi-texto">Incidencias</span>
+    </div>
+  </div>
+
+  @if (dias.length > 0) {
+    <div class="tabla-scroll">
+      <table class="tabla-dias" [class.sin-empleado]="!mostrarEmpleado">
+        <thead>
+          <tr>
+            @if (mostrarEmpleado) { <th>Colaborador</th> }
+            <th>Fecha</th>
+            <th>Entrada</th>
+            <th>Almuerzo</th>
+            <th>Salida</th>
+            <th>Horas</th>
+            <th>Estado</th>
+            <th>Incidencias</th>
+            @if (puedeCorregir) { <th><span class="sr-only">Corregir</span></th> }
+          </tr>
+        </thead>
+        <tbody>
+          @for (dia of dias; track claveFila(dia)) {
+            <tr>
+              @if (mostrarEmpleado) {
+                <td>
+                  <div class="colaborador">
+                    @if (dia.empleado.foto_perfil_url) {
+                      <img [src]="dia.empleado.foto_perfil_url | imagenSegura | async" alt="" class="avatar">
+                    } @else {
+                      <div class="avatar avatar-vacio">👤</div>
+                    }
+                    <div>
+                      <div class="nombre">{{ dia.empleado.nombre_completo }}</div>
+                      <div class="sub">
+                        {{ dia.empleado.puesto || 'Sin puesto' }}
+                        @if (mostrarSucursal && dia.empleado.sucursal_nombre) { · {{ dia.empleado.sucursal_nombre }} }
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              }
+              <td class="fecha">{{ fechaLegible(dia.fecha) }}</td>
+              <td class="hora">
+                {{ hora(dia.entrada) }}
+                @if (dia.minutos_retardo) {
+                  <span class="retardo" [title]="'Horario: ' + dia.horario?.hora_entrada">+{{ duracion(dia.minutos_retardo) }} tarde</span>
+                }
+              </td>
+              <td class="hora">
+                @if (dia.inicio_almuerzo || dia.fin_almuerzo) {
+                  {{ hora(dia.inicio_almuerzo) }} – {{ hora(dia.fin_almuerzo) }}
+                  @if (dia.minutos_almuerzo !== null) { <span class="sub">({{ duracion(dia.minutos_almuerzo) }})</span> }
+                } @else { — }
+              </td>
+              <td class="hora">{{ hora(dia.salida) }}</td>
+              <td class="horas">{{ duracion(dia.minutos_trabajados) }}</td>
+              <td>
+                <span class="estado" [ngClass]="estado(dia).clase">{{ estado(dia).texto }}</span>
+                @if (etiquetaDia(dia); as etiqueta) {
+                  <span class="tipo-dia" [title]="dia.excepcion?.motivo || ''">{{ etiqueta }}</span>
+                }
+                @if (dia.corregido) {
+                  <span class="metodo" title="Tiene checadas capturadas o corregidas a mano">✎ corregido</span>
+                }
+              </td>
+              <td>
+                <div class="incidencias">
+                  @for (inc of dia.incidencias; track inc.id) {
+                    <button type="button" class="chip-incidencia" (click)="verIncidencia.emit(inc)"
+                            [title]="inc.motivo || inc.tipo">
+                      {{ inc.tipo.replace('_', ' ') }}
+                    </button>
+                  }
+                  @if (puedeRegistrarIncidencia) {
+                    <ion-button fill="clear" size="small" class="btn-registrar"
+                                title="Reportar incidencia"
+                                (click)="registrarIncidencia.emit(dia.empleado)">
+                      <ion-icon slot="icon-only" name="document-text-outline"></ion-icon>
+                    </ion-button>
+                  } @else if (dia.incidencias.length === 0) {
+                    <span class="sub">—</span>
+                  }
+                </div>
+              </td>
+              @if (puedeCorregir) {
+                <td>
+                  <ion-button fill="clear" size="small" class="btn-registrar"
+                              title="Corregir checadas del día" (click)="corregir.emit(dia)">
+                    <ion-icon slot="icon-only" name="create-outline"></ion-icon>
+                  </ion-button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <div class="vacio">
+      <div class="vacio-icono">📅</div>
+      <h3>Sin registros en este periodo</h3>
+      <p>No hay checadas ni incidencias para los filtros seleccionados.</p>
+    </div>
+  }
+}

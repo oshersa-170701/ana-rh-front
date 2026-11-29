@@ -1,0 +1,189 @@
+<app-header titulo="Calendario laboral" [esHome]="false"></app-header>
+
+<ion-content [fullscreen]="true" class="custom-bg">
+
+  <!-- Días inhábiles -->
+  <div class="panel-container">
+    <div class="panel-header">
+      <div>
+        <h2>Días inhábiles</h2>
+        <p>Festivos y cierres: nadie checa, no cuentan como falta y, si se marcan como pagados, se pagan.
+          Si alguien debe trabajar ese día, regístrale un <b>día extra</b> (se paga triple).</p>
+      </div>
+      <div class="anio">
+        <button type="button" (click)="cambiarAnio(-1)" aria-label="Año anterior">‹</button>
+        <strong>{{ anio }}</strong>
+        <button type="button" (click)="cambiarAnio(1)" aria-label="Año siguiente">›</button>
+      </div>
+    </div>
+
+    <div class="fila">
+      @if (esSuperadmin) {
+        <label class="campo">
+          <span>Empresa</span>
+          <select [(ngModel)]="empresaId" (change)="cargarInhabiles()">
+            @for (e of empresas; track e.id) { <option [value]="e.id">{{ e.nombre }}</option> }
+          </select>
+        </label>
+      }
+      <button type="button" class="btn-secundario" [disabled]="esSuperadmin && !empresaId" (click)="cargarFestivos()">
+        Cargar festivos oficiales {{ anio }}
+      </button>
+    </div>
+
+    <form class="alta" (ngSubmit)="crearInhabil()">
+      <label class="campo">
+        <span>Fecha</span>
+        <input type="date" name="fecha" [(ngModel)]="nuevoInhabil.fecha">
+      </label>
+      <label class="campo ancho">
+        <span>Nombre</span>
+        <input type="text" name="nombre" [(ngModel)]="nuevoInhabil.nombre" maxlength="120" placeholder="Ej. Inventario anual">
+      </label>
+      <label class="campo">
+        <span>Tipo</span>
+        <select name="tipo" [(ngModel)]="nuevoInhabil.tipo">
+          <option value="CIERRE">Cierre</option>
+          <option value="FESTIVO">Festivo</option>
+        </select>
+      </label>
+      @if (esSuperadmin) {
+        <label class="campo">
+          <span>Aplica a</span>
+          <select name="sucursal" [(ngModel)]="nuevoInhabil.sucursal_id">
+            <option value="">Toda la empresa</option>
+            @for (s of sucursalesDeEmpresa; track s.id) { <option [value]="s.id">{{ s.nombre }}</option> }
+          </select>
+        </label>
+      } @else {
+        <label class="campo">
+          <span>Aplica a</span>
+          <select name="alcance" [(ngModel)]="nuevoInhabil.alcance">
+            <option value="EMPRESA">Toda la empresa</option>
+            <option value="SUCURSAL">Solo mi sucursal</option>
+          </select>
+        </label>
+      }
+      <label class="check">
+        <input type="checkbox" name="sePaga" [(ngModel)]="nuevoInhabil.se_paga"> Se paga
+      </label>
+      <button type="submit" class="btn-primario">Agregar</button>
+    </form>
+    <p class="nota">Cada empresa administra sus propios días: los de "toda la empresa" aplican a todas sus sucursales.</p>
+    @if (errorInhabil) { <div class="aviso-error">{{ errorInhabil }}</div> }
+
+    @if (cargandoInhabiles) {
+      <div class="cargando"><ion-spinner name="crescent"></ion-spinner></div>
+    } @else if (inhabiles.length === 0) {
+      <div class="vacio">Sin días inhábiles en {{ anio }}.</div>
+    } @else {
+      <ul class="lista">
+        @for (d of inhabiles; track d.id) {
+          <li>
+            <div class="fecha">{{ fechaLegible(d.fecha) }}</div>
+            <div class="detalle">
+              <strong>{{ d.nombre }}</strong>
+              <span class="sub">
+                {{ d.tipo === 'FESTIVO' ? 'Festivo' : 'Cierre' }} ·
+                {{ d.se_paga ? 'pagado' : 'no pagado' }} ·
+                {{ d.sucursal_id ? (d.sucursal?.nombre || 'Sucursal') : 'Toda la empresa' }}
+              </span>
+            </div>
+            @if (puedeBorrarInhabil(d)) {
+              <button type="button" class="btn-peligro" (click)="eliminarInhabil(d)">Quitar</button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <!-- Excepciones por colaborador -->
+  <div class="panel-container">
+    <div class="panel-header">
+      <div>
+        <h2>Excepciones por colaborador</h2>
+        <p>Ajustes de un día concreto: dar un día libre, reponer una falta, cambiar el turno o pedir un día extra.
+          El kiosco, el resumen y la nómina los respetan.</p>
+      </div>
+    </div>
+
+    <label class="campo ancho">
+      <span>Colaborador</span>
+      <select [(ngModel)]="empleadoId" (change)="cargarExcepciones()">
+        <option value="">Selecciona…</option>
+        @for (e of empleados; track e.id) {
+          <option [value]="e.id">{{ e.nombre_completo }}{{ esSuperadmin && e.sucursal?.nombre ? ' · ' + e.sucursal?.nombre : '' }}</option>
+        }
+      </select>
+    </label>
+
+    @if (empleadoId) {
+      <form class="alta" (ngSubmit)="crearExcepcion()">
+        <label class="campo">
+          <span>Fecha</span>
+          <input type="date" name="xfecha" [(ngModel)]="nuevaExcepcion.fecha">
+        </label>
+        <label class="campo">
+          <span>Tipo</span>
+          <select name="xtipo" [(ngModel)]="nuevaExcepcion.tipo">
+            @for (t of tiposExcepcion; track t.valor) { <option [value]="t.valor">{{ t.texto }}</option> }
+          </select>
+        </label>
+        @if (nuevaExcepcion.tipo === 'DESCANSO') {
+          <label class="check">
+            <input type="checkbox" name="xgoce" [(ngModel)]="nuevaExcepcion.con_goce"> Con goce de sueldo
+          </label>
+        } @else {
+          <label class="campo">
+            <span>{{ nuevaExcepcion.tipo === 'TURNO_ESPECIAL' ? 'Horario del turno' : 'Horario (opcional)' }}</span>
+            <select name="xhorario" [(ngModel)]="nuevaExcepcion.horario_id">
+              <option value="">{{ nuevaExcepcion.tipo === 'TURNO_ESPECIAL' ? 'Selecciona…' : 'Su horario habitual' }}</option>
+              @for (h of horariosDelEmpleado; track h.id) {
+                <option [value]="h.id">{{ h.nombre }} ({{ h.hora_entrada.slice(0, 5) }}–{{ h.hora_salida.slice(0, 5) }})</option>
+              }
+            </select>
+          </label>
+        }
+        @if (nuevaExcepcion.tipo === 'REPOSICION') {
+          <label class="campo">
+            <span>Falta que repone</span>
+            <input type="date" name="xrepone" [(ngModel)]="nuevaExcepcion.repone_fecha" [max]="nuevaExcepcion.fecha">
+          </label>
+        }
+        <label class="campo completo">
+          <span>Motivo</span>
+          <input type="text" name="xmotivo" [(ngModel)]="nuevaExcepcion.motivo" maxlength="500"
+                 placeholder="Ej. Cambio de turno solicitado por el gerente">
+        </label>
+        <p class="nota completo">{{ ayudaTipo }}</p>
+        <button type="submit" class="btn-primario" [disabled]="guardando">{{ guardando ? 'Guardando…' : 'Registrar excepción' }}</button>
+      </form>
+      @if (errorExcepcion) { <div class="aviso-error">{{ errorExcepcion }}</div> }
+
+      @if (cargandoExcepciones) {
+        <div class="cargando"><ion-spinner name="crescent"></ion-spinner></div>
+      } @else if (excepciones.length === 0) {
+        <div class="vacio">Sin excepciones en los últimos 90 días ni en los próximos 6 meses.</div>
+      } @else {
+        <ul class="lista">
+          @for (x of excepciones; track x.id) {
+            <li>
+              <div class="fecha">{{ fechaLegible(x.fecha) }}</div>
+              <div class="detalle">
+                <strong>
+                  {{ textoTipo(x.tipo) }}
+                  @if (x.tipo === 'DESCANSO') { <span class="sub">({{ x.con_goce ? 'con goce' : 'sin goce' }})</span> }
+                  @if (x.horario) { <span class="sub">· {{ x.horario.nombre }}</span> }
+                  @if (x.repone_fecha) { <span class="sub">· repone la falta del {{ x.repone_fecha }}</span> }
+                </strong>
+                <span class="sub">“{{ x.motivo }}” — {{ x.creado_por_nombre || 'sistema' }}</span>
+              </div>
+              <button type="button" class="btn-peligro" (click)="eliminarExcepcion(x)">Quitar</button>
+            </li>
+          }
+        </ul>
+      }
+    }
+  </div>
+</ion-content>

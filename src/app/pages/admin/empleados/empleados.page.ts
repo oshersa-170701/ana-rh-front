@@ -1,3 +1,4 @@
+import { ImagenSeguraPipe } from 'src/app/pipes/imagen-segura.pipe';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -13,7 +14,8 @@ import {
 import { AppHeaderComponent } from "src/app/components/app-header/app-header.component";
 import { Empleado, EmpleadosService } from 'src/app/services/empleados';
 import { addIcons } from 'ionicons';
-import { addOutline, createOutline, trashOutline, checkmarkCircleOutline, alertCircleOutline } from 'ionicons/icons';
+import { addOutline, createOutline, trashOutline, checkmarkCircleOutline, alertCircleOutline, timeOutline } from 'ionicons/icons';
+import { HistorialAsistenciasModalComponent } from 'src/app/components/modals/historial-asistencias-modal/historial-asistencias-modal.component';
 
 // ✨ IMPORTAMOS EL NUEVO COMPONENTE EXCLUSIVO PARA SUPERADMIN
 import { AgregarEmpleadoSuperadminComponent } from 'src/app/components/modals/agregar-empleado-superadmin/agregar-empleado-superadmin.component';
@@ -24,7 +26,7 @@ import { EditarEmpleadoSuperadminComponent } from 'src/app/components/modals/edi
   templateUrl: './empleados.page.html',
   styleUrls: ['./empleados.page.scss'],
   standalone: true,
-  imports: [
+  imports: [ImagenSeguraPipe, 
     IonContent,
     IonButton,
     IonIcon,
@@ -44,7 +46,7 @@ export class EmpleadosPage implements OnInit {
     private modalCtrl: ModalController,
     private alertCtrl: AlertController
   ) {
-    addIcons({ addOutline, createOutline, trashOutline, checkmarkCircleOutline, alertCircleOutline });
+    addIcons({ addOutline, createOutline, trashOutline, checkmarkCircleOutline, alertCircleOutline, timeOutline });
   }
 
   ngOnInit() {
@@ -55,7 +57,7 @@ export class EmpleadosPage implements OnInit {
     this.empleadosService.getEmpleados().subscribe({
       next: (data) => {
         // 🎯 FILTRO INTELIGENTE: Solo conserva empleados que posean credenciales de ingreso (user y hash)
-        this.empleados = data.filter(emp => emp.user && emp.password_hash);
+        this.empleados = data.filter(emp => emp.user);
       },
       error: (err) => {
         console.error('Error al traer los empleados de NestJS:', err);
@@ -94,6 +96,15 @@ export class EmpleadosPage implements OnInit {
   }
 
  // ✨ 2. IMPLEMENTACIÓN COMPLETA DE LA LÓGICA DE EDICIÓN
+  async abrirHistorial(empleado: Empleado) {
+    const modal = await this.modalCtrl.create({
+      component: HistorialAsistenciasModalComponent,
+      cssClass: 'modal-historial',
+      componentProps: { empleado },
+    });
+    await modal.present();
+  }
+
   async abrirModalEditar(empleado: Empleado) {
     const modal = await this.modalCtrl.create({
       component: EditarEmpleadoSuperadminComponent,

@@ -1,0 +1,61 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-title>Historial de asistencias</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cerrar()" aria-label="Cerrar">
+        <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding contenido">
+  <div class="empleado">
+    @if (empleado.foto_perfil_url) {
+      <img [src]="empleado.foto_perfil_url | imagenSegura | async" alt="" class="avatar">
+    } @else {
+      <div class="avatar avatar-vacio">👤</div>
+    }
+    <div>
+      <h2>{{ empleado.nombre_completo }}</h2>
+      <p>{{ empleado.puesto || 'Sin puesto' }}</p>
+    </div>
+  </div>
+
+  <div class="filtros">
+    <div class="presets" role="group" aria-label="Periodo">
+      <button type="button" [class.activo]="preset === '15'" (click)="aplicarPreset('15')">15 días</button>
+      <button type="button" [class.activo]="preset === 'mes'" (click)="aplicarPreset('mes')">Este mes</button>
+      <button type="button" [class.activo]="preset === '30'" (click)="aplicarPreset('30')">30 días</button>
+      <button type="button" [class.activo]="preset === '90'" (click)="aplicarPreset('90')">90 días</button>
+    </div>
+    <div class="fechas">
+      <label>
+        <span>Desde</span>
+        <input type="date" [(ngModel)]="desde" [max]="hasta" (change)="cambioFechas()">
+      </label>
+      <label>
+        <span>Hasta</span>
+        <input type="date" [(ngModel)]="hasta" [min]="desde" (change)="cambioFechas()">
+      </label>
+    </div>
+  </div>
+
+  @if (error) {
+    <div class="aviso-error">{{ error }}</div>
+  }
+
+  @if (cargando && !resumen) {
+    <div class="cargando"><ion-spinner name="crescent"></ion-spinner></div>
+  } @else {
+    <div [class.recargando]="cargando">
+      <app-resumen-asistencias
+        [resumen]="resumen"
+        [mostrarEmpleado]="false"
+        [puedeCorregir]="true"
+        (corregir)="corregir($event)"
+        (verIncidencia)="verIncidencia($event)">
+      </app-resumen-asistencias>
+    </div>
+  }
+</ion-content>

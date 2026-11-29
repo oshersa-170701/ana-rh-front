@@ -58,7 +58,7 @@ export class AgregarEmpleadoSuperadminComponent implements OnInit {
     this.cargarDatosIniciales();
 
     try {
-      const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
+      const MODEL_URL = 'assets/models'; // modelos locales (mismos que usa el kiosco)
       await faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL);
       await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
       await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { superadminGuard, supervisorGuard } from './guards/auth-guard';
+import { staffGuard, superadminGuard, supervisorGuard } from './guards/auth-guard';
 import { dashboardRedirectGuard } from './guards/dashboard-redirect.guard-guard';
 export const routes: Routes = [
   {
@@ -31,8 +31,26 @@ export const routes: Routes = [
       {
         path: 'asistencias',
         loadComponent: () => import('./pages/admin/asistencias/asistencias.page').then(m => m.AsistenciasPage),
-        canActivate: [supervisorGuard], // 👈 Solo entra el supervisor
+        canActivate: [staffGuard], // 👈 Superadmin (todas las sucursales) y supervisor (la suya)
         data: { title: 'Asistencias', isHome: false }
+      },
+      {
+        path: 'kioscos',
+        loadComponent: () => import('./pages/admin/kioscos/kioscos.page').then(m => m.KioscosPage),
+        canActivate: [superadminGuard], // 👈 Solo superadmin: la activación de kioscos está ligada al cobro
+        data: { title: 'Kioscos', isHome: false }
+      },
+      {
+        path: 'calendario',
+        loadComponent: () => import('./pages/admin/calendario/calendario.page').then(m => m.CalendarioPage),
+        canActivate: [staffGuard], // 👈 Supervisor (su sucursal) y superadmin (toda la empresa)
+        data: { title: 'Calendario laboral', isHome: false }
+      },
+      {
+        path: 'horarios',
+        loadComponent: () => import('./pages/admin/horarios/horarios.page').then(m => m.HorariosPage),
+        canActivate: [staffGuard], // 👈 Supervisor (su sucursal) y superadmin (todas)
+        data: { title: 'Horarios', isHome: false }
       },
       {
         path: 'home-supervisor',
@@ -75,16 +93,9 @@ export const routes: Routes = [
     redirectTo: 'login',
     pathMatch: 'full',
   },
+  // Debe ser la última ruta: todo lo que no coincida regresa al login
   {
     path: '**',
     redirectTo: 'login'
   },
-  {
-    path: 'asistencias',
-    loadComponent: () => import('./pages/admin/asistencias/asistencias.page').then( m => m.AsistenciasPage)
-  },
-  {
-    path: 'nominas',
-    loadComponent: () => import('./pages/admin/nominas/nominas.page').then( m => m.NominasPage)
-  }
 ];

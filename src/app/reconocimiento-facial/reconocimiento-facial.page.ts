@@ -2,8 +2,22 @@ import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/co
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IonContent, IonHeader, IonTitle, IonToolbar, ToastController } from '@ionic/angular/standalone';
-import { EmpleadosService } from '../services/empleados';
-import { EmpleadoIdentificado } from '../models1/empleado.interface';
+import { KioscoDispositivoService, SesionKiosco } from '../services/kioscos';
+import { EmpleadoIdentificado, TipoEvento } from '../models1/empleado.interface';
+
+/** Coincidencias seguidas del mismo empleado antes de mostrarlo. */
+const COINCIDENCIAS_REQUERIDAS = 2;
+/** Espera tras un rostro no reconocido (evita saturar el backend). */
+const PAUSA_TRAS_FALLO_MS = 1500;
+/** Espera entre el primer y el segundo intento de confirmación. */
+const PAUSA_ENTRE_CONFIRMACIONES_MS = 300;
+/** Tras registrar, espera antes de volver a reconocer (la persona sigue frente a la cámara). */
+const PAUSA_TRAS_REGISTRO_MS = 4000;
+
+/** 403 con codigo KIOSCO_SUSPENDIDO: el superadmin suspendió el kiosco. */
+function esSuspension(err: any): boolean {
+  return err?.status === 403 && err?.error?.codigo === 'KIOSCO_SUSPENDIDO';
+}
 import * as faceapi from 'face-api.js';
 
 @Component({
@@ -22,25 +36,151 @@ export class ReconocimientoFacialPage implements OnInit, OnDestroy {
   public buscando: boolean = false; 
   private scoreConfianzaActual = 0;
   private timerResetUI: any;
+  /** Empleado reconocido en el intento anterior, pendiente de confirmar. */
+  private candidato: { id: string; veces: number } | null = null;
+  /** Hasta cuándo (ms) no se intenta reconocer (tras un fallo o un registro). */
+  private pausaHasta = 0;
+
+  private pausar(ms: number) {
+    this.pausaHasta = Date.now() + ms;
+  }
+
+  /**
+   * Solo muestra al empleado cuando el mismo rostro coincide en
+   * COINCIDENCIAS_REQUERIDAS intentos seguidos (reduce falsos positivos).
+   */
+  private procesarReconocimiento(respuesta: EmpleadoIdentificado | { reconocido: false }) {
+    if (!('reconocido' in respuesta) || respuesta.reconocido === false || !('id' in respuesta)) {
+      this.candidato = null;
+      this.pausar(PAUSA_TRAS_FALLO_MS);
+      this.buscando = false;
+      return;
+    }
+    const veces = this.candidato?.id === respuesta.id ? this.candidato.veces + 1 : 1;
+    this.candidato = { id: respuesta.id, veces };
+    if (veces >= COINCIDENCIAS_REQUERIDAS) {
+      this.candidato = null;
+      this.empleadoIdentificado = respuesta;
+      return; // buscando sigue en true mientras se muestra el panel
+    }
+    this.pausar(PAUSA_ENTRE_CONFIRMACIONES_MS);
+    this.buscando = false;
+  }
 
   @ViewChild('videoElement', { static: true }) videoElement!: ElementRef<HTMLVideoElement>;
   @ViewChild('canvasElement', { static: true }) canvasElement!: ElementRef<HTMLCanvasElement>;
 
   constructor(
-    private empleadosService: EmpleadosService,
+    private kiosco: KioscoDispositivoService,
     private toastCtrl: ToastController
   ) { }
 
+  // ── Activación del kiosco ────────────────────────────────
+  /** Kiosco activado en esta tableta (null = falta activarlo). */
+  sesionKiosco: SesionKiosco | null = null;
+  verificandoKiosco = true;
+  codigoIngresado = '';
+  errorActivacion = '';
+  activando = false;
+
+  /** El superadmin suspendió el kiosco: se conserva el código y se puede reintentar. */
+  suspendido = false;
+
   async ngOnInit() {
-    await this.cargarModelosIA();
-    await this.iniciarCamara();
+    const modelos = this.cargarModelosIA();
+    this.verificarKiosco();
+    await modelos;
+  }
+
+  /** Valida el código guardado en la tableta (al abrir o al reintentar tras una suspensión). */
+  verificarKiosco() {
+    if (!this.kiosco.codigo) {
+      this.verificandoKiosco = false;
+      return;
+    }
+    this.verificandoKiosco = true;
+    this.kiosco.sesion().subscribe({
+      next: (sesion) => {
+        this.suspendido = false;
+        this.alActivar(sesion);
+      },
+      error: (err) => {
+        if (esSuspension(err)) {
+          this.alSuspender();
+        } else if (err?.status === 401) {
+          this.alPerderAutorizacion('El código de este kiosco ya no es válido. Pide uno nuevo al administrador.');
+        } else {
+          this.verificandoKiosco = false;
+          this.errorActivacion = 'No se pudo conectar con el servidor.';
+        }
+      },
+    });
+  }
+
+  /** Suspendido: detiene la cámara pero NO olvida el código. */
+  private alSuspender() {
+    this.suspendido = true;
+    this.sesionKiosco = null;
+    this.verificandoKiosco = false;
+    this.resetearPantallaKiosco();
+    this.mediaStream?.getTracks().forEach((t) => t.stop());
+    this.mediaStream = null;
+  }
+
+  activar() {
+    const codigo = this.codigoIngresado.trim();
+    if (!codigo) return;
+    this.activando = true;
+    this.errorActivacion = '';
+    this.kiosco.sesion(codigo).subscribe({
+      next: (sesion) => {
+        this.activando = false;
+        this.kiosco.guardarCodigo(codigo);
+        this.codigoIngresado = '';
+        this.alActivar(sesion);
+      },
+      error: (err) => {
+        this.activando = false;
+        if (esSuspension(err)) {
+          // Código válido pero kiosco suspendido: se guarda para cuando lo reactiven
+          this.kiosco.guardarCodigo(codigo);
+          this.codigoIngresado = '';
+          this.alSuspender();
+          return;
+        }
+        this.errorActivacion = err?.status === 401
+          ? 'Código inválido. Revísalo o pide uno nuevo al administrador.'
+          : err?.status === 429
+            ? 'Demasiados intentos. Espera un minuto.'
+            : 'No se pudo conectar con el servidor.';
+      },
+    });
+  }
+
+  private alActivar(sesion: SesionKiosco) {
+    this.sesionKiosco = sesion;
+    this.verificandoKiosco = false;
+    this.iniciarCamara();
+  }
+
+  /** El código dejó de ser válido (revocado o regenerado): vuelve a la pantalla de activación. */
+  private alPerderAutorizacion(mensaje: string) {
+    this.kiosco.olvidarCodigo();
+    this.sesionKiosco = null;
+    this.verificandoKiosco = false;
+    this.errorActivacion = mensaje;
+    this.resetearPantallaKiosco();
+    this.mediaStream?.getTracks().forEach((t) => t.stop());
+    this.mediaStream = null;
   }
 
   async cargarModelosIA() {
-    const rutaModelos = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights';
+    // Modelos locales: los mismos con los que se registran los rostros, para que
+    // los descriptores sean comparables y no depender de un CDN externo.
+    const rutaModelos = 'assets/models';
     try {
-      await faceapi.nets.tinyFaceDetector.loadFromUri(rutaModelos);
-      await faceapi.nets.faceLandmark68TinyNet.loadFromUri(rutaModelos);
+      await faceapi.nets.ssdMobilenetv1.loadFromUri(rutaModelos);
+      await faceapi.nets.faceLandmark68Net.loadFromUri(rutaModelos);
       await faceapi.nets.faceRecognitionNet.loadFromUri(rutaModelos);
       this.iaInicializada = true;
       console.log("✅ IA Lista");
@@ -67,10 +207,15 @@ export class ReconocimientoFacialPage implements OnInit, OnDestroy {
     }
   }
 
+  /** Evita arrancar dos bucles de detección si el video se reproduce de nuevo (re-activación). */
+  private bucleActivo = false;
+
  async onVideoPlay() {
+    if (this.bucleActivo) return;
+    this.bucleActivo = true;
     const video = this.videoElement.nativeElement;
     const canvas = this.canvasElement.nativeElement;
-    const opciones = new faceapi.TinyFaceDetectorOptions({ inputSize: 224 });
+    const opciones = new faceapi.SsdMobilenetv1Options({ minConfidence: 0.5 });
     
     // ⏳ Variables de control para el auto-reinicio por abandono
     let framesSinDeteccion = 0;
@@ -85,7 +230,7 @@ export class ReconocimientoFacialPage implements OnInit, OnDestroy {
       }
 
       const detection = await faceapi.detectSingleFace(video, opciones)
-        .withFaceLandmarks(true)
+        .withFaceLandmarks()
         .withFaceDescriptor();
 
       const displaySize = { width: video.clientWidth, height: video.clientHeight };
@@ -111,15 +256,23 @@ export class ReconocimientoFacialPage implements OnInit, OnDestroy {
           return;
         }
 
-        if (!this.buscando) {
+        if (!this.buscando && Date.now() >= this.pausaHasta) {
           this.buscando = true;
           this.scoreConfianzaActual = detection.detection.score;
 
-          this.empleadosService.reconocer(Array.from(detection.descriptor)).subscribe({
-            next: (empleado: EmpleadoIdentificado) => {
-              this.empleadoIdentificado = empleado;
-            },
-            error: () => {
+          this.kiosco.reconocer(Array.from(detection.descriptor)).subscribe({
+            next: (respuesta) => this.procesarReconocimiento(respuesta),
+            error: (err) => {
+              if (esSuspension(err)) {
+                this.alSuspender();
+                return;
+              }
+              if (err?.status === 401) {
+                this.alPerderAutorizacion('El código de este kiosco ya no es válido. Pide uno nuevo al administrador.');
+                return;
+              }
+              this.candidato = null;
+              this.pausar(PAUSA_TRAS_FALLO_MS);
               this.buscando = false;
             }
           });
@@ -142,44 +295,87 @@ export class ReconocimientoFacialPage implements OnInit, OnDestroy {
     };
     procesarFrame();
   }
-  // 🔥 NUEVA FUNCIÓN: Envía el evento seleccionado al Backend
-  registrarEvento(tipo: 'ENTRADA' | 'INICIO_ALMUERZO' | 'FIN_ALMUERZO' | 'SALIDA') {
-    if (!this.empleadoIdentificado) return;
+  /** Los cuatro botones del kiosco; el backend decide cuáles están habilitados. */
+  readonly acciones: { tipo: TipoEvento; texto: string; icono: string; clase: string }[] = [
+    { tipo: 'ENTRADA', texto: 'Entrada', icono: '🚪', clase: 'entrada' },
+    { tipo: 'INICIO_ALMUERZO', texto: 'Salida a comer', icono: '🍔', clase: 'inicio-comida' },
+    { tipo: 'FIN_ALMUERZO', texto: 'Regreso de comer', icono: '☕', clase: 'fin-comida' },
+    { tipo: 'SALIDA', texto: 'Salida', icono: '🏠', clase: 'salida' },
+  ];
 
-    const ahora = new Date();
-    const fechaStr = ahora.toISOString().split('T')[0];
-    const horaStr = ahora.toTimeString().split(' ')[0];
+  registrando = false;
 
-    // Construimos el DTO mapeado a tu CreateAsistenciaDto del Backend
+  get hayBotonDisponible(): boolean {
+    const botones = this.empleadoIdentificado?.botones;
+    return !!botones && this.acciones.some((a) => botones[a.tipo]?.habilitado);
+  }
+
+  /** Aviso del calendario para hoy (reposición, turno especial, festivo…). */
+  get etiquetaDiaHoy(): string | null {
+    const e = this.empleadoIdentificado;
+    if (!e) return null;
+    switch (e.tipo_dia) {
+      case 'REPOSICION': return '🔁 Hoy es tu día de reposición';
+      case 'TURNO_ESPECIAL': return '🕒 Hoy tienes un turno especial';
+      case 'DIA_EXTRA': return '⭐ Día extra (se paga aparte)';
+      case 'INHABIL':
+      case 'DESCANSO_OTORGADO':
+      case 'DESCANSO_SEMANAL': return e.motivo_dia;
+      default: return null;
+    }
+  }
+
+  etiqueta(tipo: TipoEvento): string {
+    return this.acciones.find((a) => a.tipo === tipo)?.texto ?? tipo;
+  }
+
+  // Envía el evento seleccionado; el backend vuelve a validar secuencia y horario
+  registrarEvento(tipo: TipoEvento) {
+    if (!this.empleadoIdentificado || this.registrando) return;
+    if (!this.empleadoIdentificado.botones?.[tipo]?.habilitado) return;
+    this.registrando = true;
+
+    // Fecha y hora las fija el servidor; el kiosco solo indica quién y qué evento
     const asistenciaPayload = {
-      tenant_id: this.empleadoIdentificado.tenant_id, // Asegúrate de enviarlo desde el modelo de reconocer
       empleado_id: this.empleadoIdentificado.id,
-      fecha: fechaStr,
       tipo_evento: tipo,
-      hora: horaStr,
-      metodo_validacion: 'FACIAL',
       score_confianza_ia: parseFloat(this.scoreConfianzaActual.toFixed(2))
     };
 
-    // Consumimos el endpoint POST base de asistencias que ya tenías creado
-    this.empleadosService.guardarAsistencia(asistenciaPayload).subscribe({
+    this.kiosco.registrar(asistenciaPayload).subscribe({
       next: () => {
-        this.mostrarToast(`¡${tipo} registrado con éxito con éxito! 🎉`, 'success');
-        this.resetearPantallaKiosco();
+        this.registrando = false;
+        this.mostrarToast(`¡${this.etiqueta(tipo)} registrada con éxito! 🎉`, 'success');
+        this.resetearPantallaKiosco(PAUSA_TRAS_REGISTRO_MS);
       },
       error: (err) => {
+        this.registrando = false;
+        if (esSuspension(err)) {
+          this.alSuspender();
+          return;
+        }
+        if (err?.status === 401) {
+          this.alPerderAutorizacion('El código de este kiosco ya no es válido. Pide uno nuevo al administrador.');
+          return;
+        }
         console.error(err);
-        this.mostrarToast('Error al registrar la asistencia en el servidor', 'danger');
-        this.resetearPantallaKiosco();
+        const mensaje = err?.error?.message;
+        this.mostrarToast(
+          typeof mensaje === 'string' ? mensaje : 'Error al registrar la asistencia en el servidor',
+          'danger'
+        );
+        this.resetearPantallaKiosco(PAUSA_TRAS_REGISTRO_MS);
       }
     });
   }
 
   // Limpia el panel de información y reactiva la cámara del Kiosco
-  private resetearPantallaKiosco() {
+  private resetearPantallaKiosco(pausaMs = 0) {
     this.empleadoIdentificado = null;
+    this.candidato = null;
     this.buscando = false;
     this.scoreConfianzaActual = 0;
+    if (pausaMs) this.pausar(pausaMs);
   }
 
   async mostrarToast(mensaje: string, color: string) {

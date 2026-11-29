@@ -1,4 +1,5 @@
-import { Component, Input, OnInit, ViewChild, ElementRef } from '@angular/core';
+import { ImagenesService } from 'src/app/pipes/imagen-segura.pipe';
+import { Component, Input, OnInit, ViewChild, ElementRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule, ModalController, ToastController } from '@ionic/angular';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
@@ -29,6 +30,8 @@ export class EditarEmpleadoSuperadminComponent implements OnInit {
   empresasActivas: Empresa[] = [];
   sucursalesTodas: Sucursal[] = [];
   sucursalesFiltradas: Sucursal[] = [];
+
+  private imagenes = inject(ImagenesService);
 
   constructor(
     private modalCtrl: ModalController,
@@ -96,7 +99,8 @@ export class EditarEmpleadoSuperadminComponent implements OnInit {
 
     // ✨ PRECARGA DE IMAGEN: Si el empleado tiene una foto previa en el back, la apuntamos al preview
     if (this.empleadoData.foto_perfil_url) {
-      this.imagePreview = `http://localhost:3000/${this.empleadoData.foto_perfil_url}`;
+      // La foto se descarga con sesión (ya no es pública)
+      this.imagenes.url(this.empleadoData.foto_perfil_url).subscribe((url) => (this.imagePreview = url || null));
     }
   }
 

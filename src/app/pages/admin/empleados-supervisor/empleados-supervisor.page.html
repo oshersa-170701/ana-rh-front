@@ -34,7 +34,7 @@
             
             <div class="col-foto">
               <ion-avatar class="tabla-avatar">
-                <img [src]="empleado.foto_perfil_url ? 'http://localhost:3000/' + empleado.foto_perfil_url : 'assets/placeholder-user.png'" alt="Avatar" />
+                <img [src]="empleado.foto_perfil_url ? (empleado.foto_perfil_url | imagenSegura | async) : 'assets/placeholder-user.png'" alt="Avatar" />
               </ion-avatar>
             </div>
 
@@ -49,6 +49,9 @@
             </div>
             
             <div class="col-acciones">
+              <ion-button fill="clear" class="btn-historial" title="Historial de asistencias" (click)="abrirHistorial(empleado)">
+                <ion-icon slot="icon-only" name="time-outline"></ion-icon>
+              </ion-button>
               @if (empleado.id !== usuarioLogueadoId) {
                 <ion-button fill="clear" class="btn-editar" (click)="abrirModalEditar(empleado)">
                   <ion-icon slot="icon-only" name="create-outline"></ion-icon>

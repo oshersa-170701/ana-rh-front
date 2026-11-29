@@ -1,3 +1,4 @@
+import { environment } from 'src/environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -8,7 +9,7 @@ import { NominaResponse } from '../models1/nomina.interface';
 })
 export class NominasService {
   // Ruta de tu API local en NestJS
-  private apiUrl = 'http://localhost:3000/nominas';
+  private apiUrl = `${environment.apiUrl}/nominas`;
 
   constructor(private http: HttpClient) { }
 
@@ -37,6 +38,11 @@ export class NominasService {
   crearNomina(payload: { tenant_id: string; periodo_inicio: string; periodo_fin: string }): Observable<NominaResponse> {
     return this.http.post<NominaResponse>(this.apiUrl, payload);
   }
+  /** Recalcula una nómina en BORRADOR con las asistencias y correcciones actuales. */
+  recalcularNomina(id: string): Observable<NominaResponse> {
+    return this.http.post<NominaResponse>(`${this.apiUrl}/${id}/recalcular`, {});
+  }
+
   cambiarEstatusNomina(id: string, estatus: string): Observable<NominaResponse> {
     return this.http.patch<NominaResponse>(`${this.apiUrl}/${id}/estatus`, { estatus });
   }

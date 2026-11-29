@@ -1,7 +1,7 @@
+import { environment } from 'src/environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { EmpleadoIdentificado } from '../models1/empleado.interface';
 
 // Definimos la interfaz local para el tipado de la tabla y las relaciones
 export interface Empleado {
@@ -19,6 +19,7 @@ export interface Empleado {
   created_at?: Date;
   empresa?: { nombre: string };
   sucursal?: { nombre: string };
+  horario_id?: string | null; // Horario asignado (módulo Horarios)
   user?: string | null; // 👈 Nombre de usuario para el login de sistema
   password_hash?: string | null; // 👈 Hash de contraseña para el login de sistema
 }
@@ -27,8 +28,7 @@ export interface Empleado {
   providedIn: 'root'
 })
 export class EmpleadosService {
-  private apiUrl = 'http://localhost:3000/empleados';
-  private asistenciaUrl = 'http://localhost:3000/asistencias';
+  private apiUrl = `${environment.apiUrl}/empleados`;
 
   constructor(private http: HttpClient) { }
 
@@ -57,16 +57,10 @@ export class EmpleadosService {
     return this.http.delete(`${`${this.apiUrl}/${id}`}`);
   }
 
-  // 🤖 Tu método original de reconocimiento facial
-  reconocer(descriptor: number[]): Observable<EmpleadoIdentificado> {
-    return this.http.post<EmpleadoIdentificado>(`${`${this.apiUrl}/reconocer`}`, { descriptor });
-  }
+  // El reconocimiento y el registro del kiosco viven en KioscoDispositivoService
+  // (services/kioscos.ts), que envía el código de la tableta.
+
   getSucursalesByTenant(tenantId: string): Observable<any[]> {
-  // Cambia este endpoint según cómo tengas nombrada tu ruta de sucursales en NestJS
-  return this.http.get<any[]>(`http://localhost:3000/sucursales/tenant/${tenantId}`);
-}
-// 🔥 NUEVO MÉTODO: Guarda la checada seleccionada desde los botones de la tablet
-  guardarAsistencia(payload: any): Observable<any> {
-    return this.http.post<any>(this.asistenciaUrl, payload);
+    return this.http.get<any[]>(`${environment.apiUrl}/sucursales/tenant/${tenantId}`);
   }
 }

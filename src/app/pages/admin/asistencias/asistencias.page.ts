@@ -1,109 +1,178 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { IonContent, IonSpinner, ModalController, ToastController } from '@ionic/angular/standalone';
 
-import { 
-  IonContent, 
-  IonHeader, 
-  IonTitle, 
-  IonToolbar, 
-  IonSpinner, 
-  IonNote,
-  ModalController, IonButton, IonIcon } from '@ionic/angular/standalone'; 
-
-import { AppHeaderComponent } from "src/app/components/app-header/app-header.component";
-import { AsistenciasService } from 'src/app/services/asistencias';
+import { AppHeaderComponent } from 'src/app/components/app-header/app-header.component';
+import { ResumenAsistenciasComponent } from 'src/app/components/resumen-asistencias/resumen-asistencias.component';
 import { RegistrarIncidenciaModalComponent } from 'src/app/components/modals/registrar-incidencia-modal/registrar-incidencia-modal.component';
 import { VerIncidenciaModalComponent } from 'src/app/components/modals/ver-indicencia-modal/ver-indicencia-modal.component';
-import { addIcons } from 'ionicons';
-import { documentTextOutline, searchOutline } from 'ionicons/icons';
+import { CorregirAsistenciaModalComponent } from 'src/app/components/modals/corregir-asistencia-modal/corregir-asistencia-modal.component';
+import {
+  AsistenciasService,
+  DiaAsistencia,
+  ResumenAsistencias,
+  rangoMesActual,
+  rangoUltimosDias,
+} from 'src/app/services/asistencias';
+import { AuthService } from 'src/app/services/auth';
+import { Empleado, EmpleadosService } from 'src/app/services/empleados';
+import { Empresa, Empresas as EmpresasService } from 'src/app/services/empresas';
+import { Sucursal, SucursalesService } from 'src/app/services/sucursales';
 
+type Preset = 'hoy' | '7' | '15' | 'mes' | null;
 
 @Component({
   selector: 'app-asistencias',
   templateUrl: './asistencias.page.html',
   styleUrls: ['./asistencias.page.scss'],
   standalone: true,
-  imports: [IonIcon, IonButton, IonContent, IonHeader, IonTitle, IonToolbar, IonSpinner, IonNote, CommonModule, FormsModule, AppHeaderComponent]
+  imports: [IonContent, IonSpinner, CommonModule, FormsModule, AppHeaderComponent, ResumenAsistenciasComponent],
 })
 export class AsistenciasPage implements OnInit {
+  esSuperadmin = false;
+  cargando = false;
+  error = '';
 
-  listaAsistencias: Array<any> = [];
-  cargando = true;
+  desde = '';
+  hasta = '';
+  preset: Preset = '7';
+
+  empresaId = '';
+  sucursalId = '';
+  empleadoId = '';
+
+  empresas: Empresa[] = [];
+  sucursales: Sucursal[] = [];
+  empleados: Empleado[] = [];
+
+  resumen: ResumenAsistencias | null = null;
 
   constructor(
-    private asistenciasService: AsistenciasService, 
-    private modalCtrl: ModalController 
-  ) { 
-    addIcons({searchOutline, documentTextOutline});
-   }
+    private asistenciasService: AsistenciasService,
+    private authService: AuthService,
+    private empleadosService: EmpleadosService,
+    private empresasService: EmpresasService,
+    private sucursalesService: SucursalesService,
+    private modalCtrl: ModalController,
+    private toastCtrl: ToastController,
+  ) {}
 
   ngOnInit() {
-    this.cargarHistorialAsistencias();
+    this.esSuperadmin = this.authService.getUserRole() === 'superadmin';
+    this.aplicarPreset('7', false);
+
+    if (this.esSuperadmin) {
+      this.empresasService.getEmpresas().subscribe({ next: (e) => (this.empresas = e) });
+      this.sucursalesService.getSucursales().subscribe({ next: (s) => (this.sucursales = s) });
+    }
+    // El backend ya devuelve solo el personal visible para el rol
+    this.empleadosService.getEmpleados().subscribe({ next: (e) => (this.empleados = e) });
+
+    this.cargar();
   }
 
-  cargarHistorialAsistencias() {
-    // Activamos el spinner solo si la lista está vacía para evitar parpadeos molestos al refrescar
-    if (this.listaAsistencias.length === 0) {
-      this.cargando = true;
+  get sucursalesFiltradas(): Sucursal[] {
+    return this.empresaId ? this.sucursales.filter((s) => s.tenant_id === this.empresaId) : this.sucursales;
+  }
+
+  get empleadosFiltrados(): Empleado[] {
+    return this.empleados.filter(
+      (e) =>
+        (!this.empresaId || e.tenant_id === this.empresaId) &&
+        (!this.sucursalId || e.sucursal_id === this.sucursalId),
+    );
+  }
+
+  aplicarPreset(preset: Exclude<Preset, null>, recargar = true) {
+    const rango =
+      preset === 'hoy' ? rangoUltimosDias(1)
+      : preset === '7' ? rangoUltimosDias(7)
+      : preset === '15' ? rangoUltimosDias(15)
+      : rangoMesActual();
+    this.preset = preset;
+    this.desde = rango.desde;
+    this.hasta = rango.hasta;
+    if (recargar) this.cargar();
+  }
+
+  cambioFechas() {
+    this.preset = null;
+    this.cargar();
+  }
+
+  cambioEmpresa() {
+    this.sucursalId = '';
+    this.empleadoId = '';
+    this.cargar();
+  }
+
+  cambioSucursal() {
+    this.empleadoId = '';
+    this.cargar();
+  }
+
+  cargar() {
+    if (!this.desde || !this.hasta) return;
+    if (this.desde > this.hasta) {
+      this.error = 'La fecha inicial no puede ser posterior a la final.';
+      return;
     }
 
-    const tenantId = localStorage.getItem('admin_tenant_id') || '';
-    const sucursalId = localStorage.getItem('admin_sucursal_id') || '';
-
-    if (tenantId && sucursalId) {
-      this.asistenciasService.getAsistenciasPorSucursal(tenantId, sucursalId).subscribe({
+    this.cargando = true;
+    this.error = '';
+    this.asistenciasService
+      .getResumen({
+        desde: this.desde,
+        hasta: this.hasta,
+        tenant_id: this.esSuperadmin ? this.empresaId : undefined,
+        sucursal_id: this.esSuperadmin ? this.sucursalId : undefined,
+        empleado_id: this.empleadoId,
+      })
+      .subscribe({
         next: (data) => {
-          this.listaAsistencias = data;
+          this.resumen = data;
           this.cargando = false;
         },
         error: (err) => {
-          console.error("Error al recuperar asistencias:", err);
+          const mensaje = err?.error?.message;
+          this.error = Array.isArray(mensaje) ? mensaje.join('. ') : mensaje || 'No se pudo cargar el resumen.';
+          this.resumen = null;
           this.cargando = false;
-        }
+        },
       });
-    } else {
-      this.cargando = false;
-      console.warn("⚠️ No se encontraron credenciales de sucursal en el almacenamiento local.");
-    }
   }
 
-  getBadgeColor(tipo: string): string {
-    switch (tipo) {
-      case 'ENTRADA': return 'success-tag';
-      case 'INICIO_ALMUERZO': return 'warning-tag';
-      case 'FIN_ALMUERZO': return 'info-tag';
-      case 'SALIDA': return 'danger-tag';
-      default: return 'neutral-tag';
-    }
-  }
-
-  async abrirModalIncidencia(empleado: any) {
+  async abrirModalIncidencia(empleado: DiaAsistencia['empleado']) {
     const modal = await this.modalCtrl.create({
       component: RegistrarIncidenciaModalComponent,
-      mode: 'ios', // Para mantener la estética limpia deslizando desde abajo
-      componentProps: {
-        empleadoData: empleado
-      }
+      mode: 'ios',
+      componentProps: { empleadoData: empleado },
     });
-    
     await modal.present();
+    await modal.onDidDismiss();
+    this.cargar();
+  }
 
-    // 🔄 REFRESCO AUTOMÁTICO: Escuchamos el cierre del modal de creación
+  /** Corregir un día de la tabla, o capturar uno sin checadas si no se pasa día. */
+  async abrirCorreccion(dia: DiaAsistencia | null = null) {
+    const modal = await this.modalCtrl.create({
+      component: CorregirAsistenciaModalComponent,
+      cssClass: 'modal-historial',
+      componentProps: dia
+        ? { empleado: dia.empleado, fecha: dia.fecha }
+        : { empleados: this.empleadosFiltrados, fecha: this.hasta },
+    });
+    await modal.present();
     const { data } = await modal.onDidDismiss();
-    
-    // Si tu modal retorna un bandera de éxito (ej: { registrado: true }) al cerrarse, la evaluamos.
-    // Si no retorna nada, puedes dejar simplemente un this.cargarHistorialAsistencias() directo.
-    this.cargarHistorialAsistencias();
+    if (data?.cambios) this.cargar();
   }
 
   async abrirModalVerIncidencia(incidencia: any) {
     const modal = await this.modalCtrl.create({
       component: VerIncidenciaModalComponent,
       mode: 'ios',
-      componentProps: {
-        incidenciaData: incidencia 
-      }
+      componentProps: { incidenciaData: incidencia },
     });
     await modal.present();
   }

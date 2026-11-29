@@ -20,7 +20,7 @@ import { AppHeaderComponent } from "src/app/components/app-header/app-header.com
 
 // ✨ 1. IMPORTAMOS las funciones y el icono específico que necesitas de Ionicons
 import { addIcons } from 'ionicons';
-import { storefrontOutline } from 'ionicons/icons'; 
+import { storefrontOutline, timeOutline, calendarOutline, tabletPortraitOutline, todayOutline } from 'ionicons/icons';
 
 @Component({
   selector: 'app-home-admin',
@@ -38,7 +38,7 @@ export class HomeAdminPage implements OnInit {
 
   // ✨ 2. INYECTAMOS el icono en el constructor para que el HTML lo reconozca
   constructor() { 
-    addIcons({ storefrontOutline });
+    addIcons({ storefrontOutline, timeOutline, calendarOutline, tabletPortraitOutline, todayOutline });
   }
 
   ngOnInit() {

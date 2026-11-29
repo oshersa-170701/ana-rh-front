@@ -1,0 +1,106 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-title>{{ esEdicion ? 'Editar horario' : 'Nuevo horario' }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cerrar()" aria-label="Cerrar">
+        <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding contenido">
+  <form (ngSubmit)="guardar()" class="formulario">
+
+    @if (eligeSucursal) {
+      <label class="campo">
+        <span>Sucursal</span>
+        <select name="sucursal" [(ngModel)]="sucursalId" required>
+          <option value="">Selecciona…</option>
+          @for (s of sucursales; track s.id) {
+            <option [value]="s.id">{{ s.nombre }}{{ s.empresa?.nombre ? ' · ' + s.empresa?.nombre : '' }}</option>
+          }
+        </select>
+      </label>
+    }
+
+    <label class="campo">
+      <span>Nombre</span>
+      <input type="text" name="nombre" [(ngModel)]="nombre" maxlength="100" placeholder="Ej. Matutino lunes a viernes" required>
+    </label>
+
+    <fieldset class="grupo">
+      <legend>Jornada</legend>
+      <div class="fila">
+        <label class="campo">
+          <span>Entrada</span>
+          <input type="time" name="entrada" [(ngModel)]="horaEntrada" required>
+        </label>
+        <label class="campo">
+          <span>Salida</span>
+          <input type="time" name="salida" [(ngModel)]="horaSalida" required>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="grupo">
+      <legend>
+        <label class="interruptor">
+          <input type="checkbox" name="conComida" [(ngModel)]="conComida">
+          Incluye horario de comida
+        </label>
+      </legend>
+      @if (conComida) {
+        <div class="fila">
+          <label class="campo">
+            <span>Salida a comer</span>
+            <input type="time" name="inicioComida" [(ngModel)]="horaInicioComida">
+          </label>
+          <label class="campo">
+            <span>Regreso de comer</span>
+            <input type="time" name="finComida" [(ngModel)]="horaFinComida">
+          </label>
+        </div>
+      } @else {
+        <p class="ayuda">El botón de comida no aparecerá en el kiosco para este horario.</p>
+      }
+    </fieldset>
+
+    <fieldset class="grupo">
+      <legend>Días laborales</legend>
+      <div class="dias">
+        @for (d of dias; track d.valor) {
+          <button type="button" class="dia" [class.activo]="diasLaborales.has(d.valor)"
+                  [attr.aria-pressed]="diasLaborales.has(d.valor)" [title]="d.nombre"
+                  (click)="alternarDia(d.valor)">
+            {{ d.corto }}
+          </button>
+        }
+      </div>
+    </fieldset>
+
+    <div class="fila">
+      <label class="campo">
+        <span>Tolerancia (min)</span>
+        <input type="number" name="tolerancia" [(ngModel)]="toleranciaMin" min="0" max="120">
+        <small>Minutos de gracia antes de contar retardo.</small>
+      </label>
+      <label class="campo">
+        <span>Anticipación (min)</span>
+        <input type="number" name="anticipacion" [(ngModel)]="anticipacionMin" min="0" max="240">
+        <small>Cuánto antes de cada hora se habilita el botón del kiosco.</small>
+      </label>
+    </div>
+
+    @if (error) {
+      <div class="aviso-error">{{ error }}</div>
+    }
+
+    <div class="acciones">
+      <button type="button" class="btn-secundario" (click)="cerrar()">Cancelar</button>
+      <button type="submit" class="btn-primario" [disabled]="guardando">
+        @if (guardando) { <ion-spinner name="crescent"></ion-spinner> } @else { {{ esEdicion ? 'Guardar cambios' : 'Crear horario' }} }
+      </button>
+    </div>
+  </form>
+</ion-content>

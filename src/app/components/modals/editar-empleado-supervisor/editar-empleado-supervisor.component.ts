@@ -1,4 +1,5 @@
-import { Component, ElementRef, Input, OnInit, ViewChild } from '@angular/core';
+import { ImagenesService } from 'src/app/pipes/imagen-segura.pipe';
+import { Component, ElementRef, Input, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule, ModalController, ToastController } from '@ionic/angular';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
@@ -25,6 +26,8 @@ export class EditarEmpleadoSupervisorComponent implements OnInit {
   @ViewChild('fileInput', { static: false }) fileInput!: ElementRef;
   selectedFile: Blob | null = null;
   imagePreview: string | null = null;
+
+  private imagenes = inject(ImagenesService);
 
   constructor(
     private modalCtrl: ModalController,
@@ -54,7 +57,8 @@ export class EditarEmpleadoSupervisorComponent implements OnInit {
     });
 
     if (this.empleadoData.foto_perfil_url) {
-      this.imagePreview = `http://localhost:3000/${this.empleadoData.foto_perfil_url}`;
+      // La foto se descarga con sesión (ya no es pública)
+      this.imagenes.url(this.empleadoData.foto_perfil_url).subscribe((url) => (this.imagePreview = url || null));
     } else {
       this.imagePreview = null;
     }
@@ -62,7 +66,7 @@ export class EditarEmpleadoSupervisorComponent implements OnInit {
     this.obtenerSedesDelSupervisor();
 
     try {
-      const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
+      const MODEL_URL = 'assets/models'; // modelos locales (mismos que usa el kiosco)
       await faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL);
       await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
       await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);

@@ -30,7 +30,21 @@ export interface NominaDetalleResponse {
   nomina_id: string;
   empleado_id: string;
   dias_asistidos: number;
+  dias_vacaciones: number;
+  dias_permiso: number;
+  /** Festivos/cierres pagados y descansos con goce. */
+  dias_pagados_sin_trabajar: number;
+  faltas_repuestas: number;
+  /** Días de descanso trabajados (2×). */
+  dias_extra: number;
+  /** Festivos trabajados (3×). */
+  festivos_trabajados: number;
+  pago_dias_especiales: number;
   faltas: number;
+  /** Días con entrada sin salida: no se pagan y bloquean el timbrado. */
+  dias_sin_salida: number;
+  retardos: number;
+  minutos_retardo: number;
   horas_extra: number;
   pago_base: number;
   pago_horas_extra: number;

@@ -1,3 +1,4 @@
+import { environment } from 'src/environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap, catchError, throwError } from 'rxjs';
@@ -8,8 +9,8 @@ import { Router } from '@angular/router';
 })
 export class AuthService {
   // 🚀 Endpoints independientes para cada tipo de cuenta
-  private superadminUrl = 'http://localhost:3000/usuarios/login'; 
-  private empleadoUrl = 'http://localhost:3000/empleados/login'; // 👈 Nuestro nuevo endpoint
+  private superadminUrl = `${environment.apiUrl}/usuarios/login`; 
+  private empleadoUrl = `${environment.apiUrl}/empleados/login`; // 👈 Nuestro nuevo endpoint
 
   private inactivityTimer: any;
   private readonly SESSION_TIMEOUT = 15 * 60 * 1000; // 15 minutos

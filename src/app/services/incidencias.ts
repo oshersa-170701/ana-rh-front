@@ -1,3 +1,4 @@
+import { environment } from 'src/environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -17,7 +18,7 @@ export interface IncidenciaPayload {
   providedIn: 'root'
 })
 export class IncidenciasService {
-  private apiUrl = 'http://localhost:3000/incidencias';
+  private apiUrl = `${environment.apiUrl}/incidencias`;
 
   constructor(private http: HttpClient) { }
 

@@ -275,3 +275,182 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
   display: inline-block;
 }
+// ── Estado del día según horario ─────────────────────────────
+.horario-texto {
+  margin: 10px 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #334155;
+  text-align: center;
+
+  &.sin-horario {
+    color: #94a3b8;
+    font-weight: 500;
+  }
+}
+
+.registros-hoy {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.registro-chip {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.instruccion-text.aviso {
+  color: #b45309;
+}
+
+.btn-asistencia {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 56px;
+  height: auto;
+  padding: 8px 10px;
+
+  .btn-titulo {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-motivo {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #64748b;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  &.deshabilitado,
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: none !important;
+    filter: grayscale(0.6);
+  }
+}
+
+// ── Activación del kiosco ───────────────────────────────────
+.kiosco-info {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+
+.kiosco-verificando {
+  text-align: center;
+  color: #64748b;
+}
+
+.activacion-panel {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-top: 4px solid #1e40af;
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+
+  p {
+    margin: 0;
+    color: #475569;
+    font-size: 0.92rem;
+  }
+
+  input {
+    height: 52px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 0 14px;
+    font-size: 1.1rem;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    text-align: center;
+
+    &:focus {
+      outline: none;
+      border-color: #1e40af;
+      box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.12);
+    }
+  }
+
+  button {
+    height: 48px;
+    border: none;
+    border-radius: 10px;
+    background: #1e40af;
+    color: #fff;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+  }
+}
+
+.activacion-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.88rem;
+}
+
+.suspendido-panel {
+  border-top-color: #dc2626;
+
+  h2 { color: #b91c1c; }
+}
+
+// La cámara se oculta (sin quitarla del DOM) mientras el kiosco no esté activado
+.camera-container.oculto {
+  display: none !important;
+}
+
+.activacion-panel input {
+  background: #ffffff;
+  color: #0f172a;
+
+  &::placeholder { color: #94a3b8; }
+}
+
+.dia-especial {
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0369a1;
+}

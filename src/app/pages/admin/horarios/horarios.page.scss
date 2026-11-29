@@ -1,0 +1,332 @@
+.custom-bg {
+  --background: #f1f5f9 !important;
+}
+
+.panel-container {
+  position: relative;
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  padding: 28px 24px;
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.03), 0 8px 10px -6px rgba(15, 23, 42, 0.03);
+  margin: 20px 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: #1e40af;
+  }
+
+  @media (max-width: 576px) {
+    padding: 22px 14px;
+    margin: 12px 8px;
+  }
+}
+
+.panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e2e8f0;
+
+  h2 {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0 0 4px 0;
+  }
+
+  p {
+    font-size: 0.95rem;
+    color: #64748b;
+    margin: 0;
+    max-width: 560px;
+  }
+}
+
+.btn-principal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 8px;
+  background: #1e40af;
+  color: #fff;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+
+  ion-icon { font-size: 1.1rem; }
+}
+
+.filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  span {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+}
+
+select {
+  width: 100%;
+  height: 40px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0 10px;
+  background: #fff;
+  color: #0f172a;
+  font-size: 0.9rem;
+  font-family: inherit;
+
+  &:focus {
+    outline: none;
+    border-color: #1e40af;
+    box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.12);
+  }
+}
+
+.seccion-titulo {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 12px;
+}
+
+.cargando {
+  display: flex;
+  justify-content: center;
+  padding: 40px 0;
+
+  ion-spinner { --color: #1e40af; }
+}
+
+.vacio {
+  text-align: center;
+  padding: 28px 16px;
+  color: #64748b;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+
+  .vacio-icono { font-size: 2rem; }
+  p { margin: 6px 0 0; }
+}
+
+// ── Tarjetas de horario ─────────────────────────────────────
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.tarjeta {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #fff;
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+
+    h4 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+  }
+
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    font-size: 0.78rem;
+    color: #64748b;
+
+    .asignados {
+      margin-left: auto;
+      font-weight: 700;
+      color: #1e40af;
+    }
+  }
+}
+
+.acciones {
+  display: flex;
+  gap: 4px;
+}
+
+.icono {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  font-size: 1.1rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover { background: #f1f5f9; color: #1e40af; }
+  &.peligro:hover { color: #dc2626; }
+}
+
+.horas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+
+  div {
+    background: #f8fafc;
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+
+  dt {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-weight: 700;
+    color: #0f172a;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.9rem;
+  }
+}
+
+.dias {
+  display: flex;
+  gap: 4px;
+}
+
+.dia {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #f1f5f9;
+  color: #94a3b8;
+
+  &.activo {
+    background: #dbeafe;
+    color: #1e40af;
+  }
+}
+
+// ── Tabla de asignación ─────────────────────────────────────
+.tabla-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.9rem;
+
+  th {
+    background: #1e40af;
+    color: #fff;
+    text-align: left;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 10px 14px;
+
+    &:first-child { border-top-left-radius: 8px; }
+    &:last-child { border-top-right-radius: 8px; }
+  }
+
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #334155;
+    vertical-align: middle;
+  }
+}
+
+.celda-horario {
+  min-width: 220px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  ion-spinner { width: 24px; --color: #1e40af; }
+}
+
+.nombre {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.sub {
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.nota {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.aplicar-desde {
+  max-width: 420px;
+  margin-bottom: 12px;
+
+  input {
+    height: 40px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0 10px;
+    font-family: inherit;
+    color: #0f172a;
+    background: #fff;
+  }
+
+  small {
+    font-size: 0.78rem;
+    color: #64748b;
+  }
+}

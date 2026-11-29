@@ -1,332 +1,175 @@
-// 🏛️ FONDO GLOBAL CLARO EJECUTIVO
+// Fondo y tarjeta principal (mismo estilo que el resto del panel)
 .custom-bg {
-  --background: #f1f5f9 !important; // Gris claro institucional
+  --background: #f1f5f9 !important;
 }
 
-// 📦 CONTENEDOR PRINCIPAL ESTILO SAAS
 .panel-container {
-  position: relative; // 🎯 Necesario para la barra de acento superior de 4px
-  background: #ffffff !important;
-  border-radius: 12px !important;
-  border: 1px solid #e2e8f0 !important;
-  padding: 28px 24px !important;
-  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.03), 
-              0 8px 10px -6px rgba(15, 23, 42, 0.03) !important;
-  margin: 20px 12px !important;
-  overflow: hidden !important; // Corta los bordes rectos de la barra superior
+  position: relative;
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  padding: 28px 24px;
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.03), 0 8px 10px -6px rgba(15, 23, 42, 0.03);
+  margin: 20px 12px;
+  overflow: hidden;
 
-  // 🔹 LA LÍNEA DE ACENTO: Barra superior ejecutiva azul navy
   &::before {
     content: '';
     position: absolute;
     top: 0;
     left: 0;
     right: 0;
-    height: 4px; // Detalle unificado de ANA Medic 💫
+    height: 4px;
     background: #1e40af;
-    z-index: 10;
+  }
+
+  @media (max-width: 576px) {
+    padding: 22px 14px;
+    margin: 12px 8px;
   }
 }
 
-// 🏷️ SECCIÓN DE ENCABEZADO
+.btn-principal {
+  height: 40px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 8px;
+  background: #1e40af;
+  color: #fff;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
 .panel-header {
-  margin-bottom: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
   padding-bottom: 16px;
   border-bottom: 1px solid #e2e8f0;
 
   h2 {
     font-size: 1.4rem;
     font-weight: 800;
-    color: #0f172a; // Azul pizarra de alta densidad
+    color: #0f172a;
     margin: 0 0 4px 0;
     letter-spacing: -0.3px;
   }
 
   p {
     font-size: 0.95rem;
-    color: #64748b; // Gris slate descriptivo elegante
+    color: #64748b;
     margin: 0;
     font-weight: 500;
   }
 }
 
-// 📊 CONTENEDOR RESPONSIVO BLINDADO
-.table-responsive {
-  width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-// 📋 LA TABLA CORPORATIVA (Con cabecera azul ejecutiva)
-.asistencias-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-
-  // 🔹 Cabecera de la Tabla en Azul Sólido Corporativo
-  thead {
-    background: #1e40af !important; // 👔 Unificación de marca
-    
-    th {
-      padding: 14px 16px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: #ffffff !important; // Texto blanco puro de alto contraste ⚡
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      border-bottom: none !important;
-    }
-  }
-
-  // Cuerpo de Datos de Asistencia
-  tbody {
-    tr {
-      border-bottom: 1px solid #f1f5f9;
-      transition: background-color 0.15s ease-in-out;
-
-      &:hover {
-        background-color: #f8fafc !important; // Efecto realce ejecutivo al pasar el cursor
-      }
-      
-      &:last-child {
-        border-bottom: none;
-      }
-    }
-
-    td {
-      padding: 12px 16px;
-      font-size: 0.95rem;
-      color: #334155;
-      vertical-align: middle;
-    }
-  }
-}
-
-// 🖼️ CONTENEDOR Y DISEÑO DE AVATAR
-.avatar-container {
+// ── Filtros ─────────────────────────────────────────────────
+.filtros {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-
-  .empleado-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid #cbd5e1;
-  }
-
-  .avatar-placeholder {
-    width: 36px;
-    height: 36px;
-    background: #f1f5f9;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.1rem;
-    border: 1px dashed #cbd5e1;
-  }
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 20px;
 }
 
-// 🧬 TIPOGRAFÍAS Y REFINAMIENTOS DE COLUMNAS
-.bold-text {
-  font-weight: 700;
-  color: #0f172a !important; // Resalta el nombre del colaborador
-}
+.presets {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
 
-.puesto-text {
-  font-weight: 600;
-  color: #475569;
-}
-
-.fecha-text, .hora-text {
-  font-family: 'Courier New', Courier, monospace;
-  font-weight: 700;
-  color: #334155;
-}
-
-// 🏷️ METODO DE VALIDACIÓN BADGE (SaaS Badge Style)
-.metodo-badge {
-  background: #f1f5f9;
-  color: #475569;
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  border: 1px solid #e2e8f0;
-  display: inline-block;
-  letter-spacing: 0.3px;
-}
-
-// 🏷️ REEMPLAZO DE CLASES DINÁMICAS PARA EVENTO (Entrada / Salida / Almuerzo)
-// Vinculado al getBadgeColor de tu lógica de Angular
-.event-tag {
-  padding: 4px 8px;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  display: inline-block;
-  text-transform: uppercase;
-  letter-spacing: 0.2px;
-}
-
-// 🚨 BOTONES DE ACCIONES EJECUTIVAS (Incidencias)
-.btn-ver-incidencia, .btn-incidencia-action {
-  padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s ease-in-out;
-  border: 1px solid transparent;
-  display: inline-block;
-}
-
-// Caso A: Ya existe una incidencia (Estilo Advertencia Corporativo)
-.btn-ver-incidencia {
-  background: #fff7ed;
-  color: #c2410c;
-  border-color: #ffedd5;
-
-  &:hover {
-    background: #ffedd5;
-  }
-}
-
-// Caso B: Reportar nueva incidencia (Estilo Acción Neutro)
-.btn-incidencia-action {
-  background: #f8fafc;
-  color: #475569;
-  border-color: #e2e8f0;
-
-  &:hover {
-    background: #f1f5f9;
-    color: #0f172a;
-    border-color: #cbd5e1;
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-}
-
-// ⏳ CONTENEDOR DE CARGA (Spinner)
-.loading-container {
-  padding: 40px;
-  text-align: center;
-  color: #64748b;
-  font-weight: 600;
-  
-  ion-spinner {
-    --color: #1e40af !important; // Cambiamos el spinner al azul corporativo
-    margin-bottom: 12px;
-  }
-}
-
-// 📭 ESTADO VACÍO (No Data)
-.empty-container {
-  padding: 48px 24px;
-  text-align: center;
-  background: #f8fafc;
-  border-radius: 8px;
-  border: 1px dashed #cbd5e1;
-
-  .icon-box {
-    font-size: 2.5rem;
-    margin-bottom: 12px;
-  }
-
-  h3 {
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: #0f172a;
-    margin: 0 0 6px 0;
-  }
-
-  p {
+  button {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    border-radius: 999px;
+    padding: 6px 14px;
     font-size: 0.85rem;
-    color: #64748b;
-    margin: 0;
-    max-width: 400px;
-    margin: 0 auto;
-    line-height: 1.4;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+
+    &:hover { border-color: #1e40af; color: #1e40af; }
+
+    &.activo {
+      background: #1e40af;
+      border-color: #1e40af;
+      color: #fff;
+    }
   }
 }
 
-// ⚡ ANIMACIÓN DE ENTRADA SUAVE
-.animated-fade-in {
-  animation: fadeIn 0.3s ease-out;
+.campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-// 🎯 CONTENEDOR DE ACCIONES EN LA FILA (Fixed & Clean)
-// 🎯 CONTENEDOR DE ACCIONES EN LA FILA (Iconos con Tamaño Ejecutivo)
-.actions-cell {
-  text-align: center !important;
+.campo {
   display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 16px !important;
+  flex-direction: column;
+  gap: 4px;
 
-  ion-button {
-    margin: 0;
-    // 🚀 AMPLIAMOS EL CONTENEDOR: Le damos más área táctil en la tablet
-    height: 45px !important;
-    width: 45px !important;
-    --padding-start: 0;
-    --padding-end: 0;
-    --box-shadow: none !important;
-    transition: all 0.2s ease-in-out;
-
-    &:hover {
-      background: #f1f5f9;
-      border-radius: 8px;
-    }
-
-    // 🚀 AMPLIAMOS EL ICONO: Forzamos un tamaño nítido y legible
-    ion-icon {
-      font-size: 1.6rem !important; // Subimos de 1.3rem a 1.6rem ⚡
-      display: block;
-    }
+  span {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
   }
 
-  // 🟠 CASO A: Incidencia Activa (Tono naranja/ámbar corporativo estricto)
-  .btn-ver-incidencia {
-    --color: #ea580c !important; 
-    background: #fff7ed; 
+  input,
+  select {
+    width: 100%;
+    height: 40px;
+    border: 1px solid #cbd5e1;
     border-radius: 8px;
-    border: 1px solid #ffedd5;
+    padding: 0 10px;
+    background: #fff;
+    color: #0f172a;
+    font-size: 0.9rem;
+    font-family: inherit;
 
-    &:hover {
-      background: #ffedd5;
-      --color: #c2410c !important;
+    &:focus {
+      outline: none;
+      border-color: #1e40af;
+      box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.12);
     }
   }
+}
 
-  // 🔵 CASO B: Crear Incidencia (Tono gris slate neutro empresarial)
-  .btn-incidencia-action {
-    --color: #64748b !important; 
-    background: #f8fafc; 
-    border-radius: 8px;
-    border: 1px solid #e2e8f0;
-    
-    &:hover {
-      background: #eff6ff;
-      --color: #1e40af !important; 
-      border-color: #bfdbfe;
-    }
+.campo-ancho {
+  grid-column: span 2;
 
-    &[disabled], &.button-disabled {
-      opacity: 0.3 !important;
-      pointer-events: none !important;
-    }
+  @media (max-width: 576px) {
+    grid-column: span 1;
   }
+}
+
+// ── Estados ─────────────────────────────────────────────────
+.aviso-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 0.9rem;
+  margin-bottom: 16px;
+}
+
+.loading-container {
+  text-align: center;
+  padding: 40px 0;
+  color: #64748b;
+
+  ion-spinner { --color: #1e40af; }
+}
+
+.recargando {
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
 }
