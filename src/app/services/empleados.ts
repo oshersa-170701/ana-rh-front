@@ -19,6 +19,7 @@ export interface Empleado {
   created_at?: Date;
   empresa?: { nombre: string };
   sucursal?: { nombre: string };
+  horario_id?: string | null; // Horario asignado (módulo Horarios)
   user?: string | null; // 👈 Nombre de usuario para el login de sistema
   password_hash?: string | null; // 👈 Hash de contraseña para el login de sistema
 }
@@ -67,6 +68,6 @@ export class EmpleadosService {
 }
 // 🔥 NUEVO MÉTODO: Guarda la checada seleccionada desde los botones de la tablet
   guardarAsistencia(payload: any): Observable<any> {
-    return this.http.post<any>(this.asistenciaUrl, payload);
+    return this.http.post<any>(`${this.asistenciaUrl}/kiosco`, payload);
   }
 }

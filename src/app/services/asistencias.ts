@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+
 export interface AsistenciaResponse {
   id: string;
   tenant_id: string;
@@ -8,15 +9,90 @@ export interface AsistenciaResponse {
   fecha: string;
   tipo_evento: 'ENTRADA' | 'INICIO_ALMUERZO' | 'FIN_ALMUERZO' | 'SALIDA';
   hora: string;
-  metodo_validacion: string; 
+  metodo_validacion: string;
   score_confianza_ia?: number;
   created_at: string;
   empleado?: {
     nombre_completo: string;
     puesto: string;
-    foto_perfil_url?: string; // 👈 ✨ AGREGA ESTA LÍNEA DE ORO
+    foto_perfil_url?: string;
   };
 }
+
+export type EstadoDia = 'COMPLETO' | 'EN_CURSO' | 'SIN_SALIDA' | 'INCOMPLETO' | 'SIN_REGISTRO';
+
+/** Una fila del resumen: un empleado en un día. */
+export interface DiaAsistencia {
+  fecha: string;
+  empleado: {
+    id: string;
+    nombre_completo: string;
+    puesto: string | null;
+    foto_perfil_url: string | null;
+    tenant_id: string | null;
+    sucursal_id: string | null;
+    sucursal_nombre: string | null;
+  };
+  entrada: string | null;
+  inicio_almuerzo: string | null;
+  fin_almuerzo: string | null;
+  salida: string | null;
+  minutos_almuerzo: number | null;
+  minutos_trabajados: number | null;
+  horario: { nombre: string; hora_entrada: string; hora_salida: string } | null;
+  minutos_retardo: number | null;
+  metodo: 'FACIAL' | 'MANUAL' | 'MIXTO' | null;
+  estado: EstadoDia;
+  incidencias: any[];
+}
+
+export interface ResumenAsistencias {
+  desde: string;
+  hasta: string;
+  totales: {
+    dias_con_asistencia: number;
+    dias_completos: number;
+    dias_sin_salida: number;
+    dias_incompletos: number;
+    minutos_trabajados: number;
+    incidencias: number;
+    retardos: number;
+    empleados: number;
+  };
+  dias: DiaAsistencia[];
+}
+
+export interface FiltrosResumen {
+  desde: string;
+  hasta: string;
+  tenant_id?: string;
+  sucursal_id?: string;
+  empleado_id?: string;
+}
+
+/** Fecha local en formato YYYY-MM-DD (no UTC). */
+export function fechaLocalISO(fecha = new Date()): string {
+  const dd = (n: number) => String(n).padStart(2, '0');
+  return `${fecha.getFullYear()}-${dd(fecha.getMonth() + 1)}-${dd(fecha.getDate())}`;
+}
+
+/** Rango que termina hoy y abarca `dias` días (1 = solo hoy). */
+export function rangoUltimosDias(dias: number): { desde: string; hasta: string } {
+  const hoy = new Date();
+  const inicio = new Date(hoy);
+  inicio.setDate(hoy.getDate() - (dias - 1));
+  return { desde: fechaLocalISO(inicio), hasta: fechaLocalISO(hoy) };
+}
+
+/** Del día 1 del mes actual a hoy. */
+export function rangoMesActual(): { desde: string; hasta: string } {
+  const hoy = new Date();
+  return {
+    desde: fechaLocalISO(new Date(hoy.getFullYear(), hoy.getMonth(), 1)),
+    hasta: fechaLocalISO(hoy),
+  };
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -25,8 +101,16 @@ export class AsistenciasService {
 
   constructor(private http: HttpClient) { }
 
-  // 🏢 Obtiene las asistencias filtradas de forma segura por Empresa y Sucursal
   getAsistenciasPorSucursal(tenantId: string, sucursalId: string): Observable<AsistenciaResponse[]> {
     return this.http.get<AsistenciaResponse[]>(`${this.apiUrl}/sucursal/${tenantId}/${sucursalId}`);
+  }
+
+  /** Resumen diario (una fila por empleado por día). El backend limita al supervisor a su sucursal. */
+  getResumen(filtros: FiltrosResumen): Observable<ResumenAsistencias> {
+    let params = new HttpParams();
+    for (const [clave, valor] of Object.entries(filtros)) {
+      if (valor) params = params.set(clave, valor);
+    }
+    return this.http.get<ResumenAsistencias>(`${this.apiUrl}/resumen`, { params });
   }
 }

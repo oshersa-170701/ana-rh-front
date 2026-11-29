@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { superadminGuard, supervisorGuard } from './guards/auth-guard';
+import { staffGuard, superadminGuard, supervisorGuard } from './guards/auth-guard';
 import { dashboardRedirectGuard } from './guards/dashboard-redirect.guard-guard';
 export const routes: Routes = [
   {
@@ -31,8 +31,14 @@ export const routes: Routes = [
       {
         path: 'asistencias',
         loadComponent: () => import('./pages/admin/asistencias/asistencias.page').then(m => m.AsistenciasPage),
-        canActivate: [supervisorGuard], // 👈 Solo entra el supervisor
+        canActivate: [staffGuard], // 👈 Superadmin (todas las sucursales) y supervisor (la suya)
         data: { title: 'Asistencias', isHome: false }
+      },
+      {
+        path: 'horarios',
+        loadComponent: () => import('./pages/admin/horarios/horarios.page').then(m => m.HorariosPage),
+        canActivate: [staffGuard], // 👈 Supervisor (su sucursal) y superadmin (todas)
+        data: { title: 'Horarios', isHome: false }
       },
       {
         path: 'home-supervisor',

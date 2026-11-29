@@ -171,7 +171,8 @@
 // ⚡ ACCIONES ACCIONES
 .btn-editar { --color: #ebdb25 !important; }
 .btn-eliminar { --color: #ef4444 !important; }
-.btn-editar, .btn-eliminar {
+.btn-historial { --color: #1e40af !important; }
+.btn-historial, .btn-editar, .btn-eliminar {
   margin: 0;
   height: 32px;
   width: 32px;

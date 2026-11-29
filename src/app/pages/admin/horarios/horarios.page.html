@@ -1,0 +1,139 @@
+<app-header titulo="Horarios" [esHome]="false"></app-header>
+
+<ion-content [fullscreen]="true" class="custom-bg">
+  <div class="panel-container">
+
+    <div class="panel-header">
+      <div>
+        <h2>Horarios de trabajo</h2>
+        <p>Define los turnos de la sucursal y asígnalos a tu personal. El kiosco habilita cada botón según el horario.</p>
+      </div>
+      <button type="button" class="btn-principal" (click)="abrirFormulario()">
+        <ion-icon name="add-outline"></ion-icon> Nuevo horario
+      </button>
+    </div>
+
+    @if (esSuperadmin) {
+      <div class="filtros">
+        <label class="campo">
+          <span>Empresa</span>
+          <select [(ngModel)]="empresaId" (change)="cambioEmpresa()">
+            <option value="">Todas</option>
+            @for (e of empresas; track e.id) { <option [value]="e.id">{{ e.nombre }}</option> }
+          </select>
+        </label>
+        <label class="campo">
+          <span>Sucursal</span>
+          <select [(ngModel)]="sucursalId" (change)="cargar()">
+            <option value="">Todas</option>
+            @for (s of sucursalesFiltradas; track s.id) { <option [value]="s.id">{{ s.nombre }}</option> }
+          </select>
+        </label>
+      </div>
+    }
+
+    @if (cargando) {
+      <div class="cargando"><ion-spinner name="crescent"></ion-spinner></div>
+    } @else {
+
+      <!-- Plantillas -->
+      <section>
+        <h3 class="seccion-titulo">Turnos ({{ horarios.length }})</h3>
+        @if (horarios.length === 0) {
+          <div class="vacio">
+            <div class="vacio-icono">🕘</div>
+            <p>Aún no hay horarios. Crea el primero con <b>Nuevo horario</b>.</p>
+          </div>
+        } @else {
+          <div class="tarjetas">
+            @for (h of horarios; track h.id) {
+              <article class="tarjeta">
+                <header>
+                  <div>
+                    <h4>{{ h.nombre }}</h4>
+                    @if (esSuperadmin && h.sucursal) {
+                      <span class="sub">{{ h.sucursal.nombre }}{{ h.empresa ? ' · ' + h.empresa.nombre : '' }}</span>
+                    }
+                  </div>
+                  <div class="acciones">
+                    <button type="button" class="icono" title="Editar" (click)="abrirFormulario(h)">
+                      <ion-icon name="create-outline"></ion-icon>
+                    </button>
+                    <button type="button" class="icono peligro" title="Eliminar" (click)="confirmarEliminar(h)">
+                      <ion-icon name="trash-outline"></ion-icon>
+                    </button>
+                  </div>
+                </header>
+
+                <dl class="horas">
+                  <div><dt>Entrada</dt><dd>{{ hora(h.hora_entrada) }}</dd></div>
+                  <div><dt>Comida</dt><dd>
+                    @if (h.hora_inicio_comida) { {{ hora(h.hora_inicio_comida) }} – {{ hora(h.hora_fin_comida) }} } @else { Sin comida }
+                  </dd></div>
+                  <div><dt>Salida</dt><dd>{{ hora(h.hora_salida) }}</dd></div>
+                </dl>
+
+                <div class="dias">
+                  @for (d of dias; track d.valor) {
+                    <span class="dia" [class.activo]="h.dias_laborales.includes(d.valor)" [title]="d.nombre">{{ d.corto }}</span>
+                  }
+                </div>
+
+                <footer>
+                  <span>Tolerancia {{ h.tolerancia_min }} min</span>
+                  <span>Botones {{ h.anticipacion_min }} min antes</span>
+                  <span class="asignados">{{ h.empleados_asignados ?? 0 }} asignado(s)</span>
+                </footer>
+              </article>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- Asignación -->
+      <section>
+        <h3 class="seccion-titulo">Asignación de personal</h3>
+        @if (empleadosVisibles.length === 0) {
+          <p class="sub">No hay empleados activos en este alcance.</p>
+        } @else {
+          <div class="tabla-scroll">
+            <table class="tabla">
+              <thead>
+                <tr>
+                  <th>Colaborador</th>
+                  @if (esSuperadmin) { <th>Sucursal</th> }
+                  <th>Horario</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (e of empleadosVisibles; track e.id) {
+                  <tr>
+                    <td>
+                      <div class="nombre">{{ e.nombre_completo }}</div>
+                      <div class="sub">{{ e.puesto || 'Sin puesto' }}</div>
+                    </td>
+                    @if (esSuperadmin) { <td>{{ e.sucursal?.nombre || '—' }}</td> }
+                    <td>
+                      <div class="celda-horario">
+                      <select [ngModel]="e.horario_id ?? ''" (ngModelChange)="asignar(e, $event)"
+                              [disabled]="guardandoEmpleado === e.id"
+                              [attr.aria-label]="'Horario de ' + e.nombre_completo">
+                        <option value="">Sin horario</option>
+                        @for (h of horariosDeSucursal(e.sucursal_id); track h.id) {
+                          <option [value]="h.id">{{ h.nombre }} ({{ hora(h.hora_entrada) }}–{{ hora(h.hora_salida) }})</option>
+                        }
+                      </select>
+                      @if (guardandoEmpleado === e.id) { <ion-spinner name="dots"></ion-spinner> }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="nota">Solo se listan los horarios de la misma sucursal del colaborador.</p>
+        }
+      </section>
+    }
+  </div>
+</ion-content>

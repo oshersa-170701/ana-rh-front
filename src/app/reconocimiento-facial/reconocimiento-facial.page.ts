@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IonContent, IonHeader, IonTitle, IonToolbar, ToastController } from '@ionic/angular/standalone';
 import { EmpleadosService } from '../services/empleados';
-import { EmpleadoIdentificado } from '../models1/empleado.interface';
+import { EmpleadoIdentificado, TipoEvento } from '../models1/empleado.interface';
 import * as faceapi from 'face-api.js';
 
 @Component({
@@ -142,34 +142,52 @@ export class ReconocimientoFacialPage implements OnInit, OnDestroy {
     };
     procesarFrame();
   }
-  // 🔥 NUEVA FUNCIÓN: Envía el evento seleccionado al Backend
-  registrarEvento(tipo: 'ENTRADA' | 'INICIO_ALMUERZO' | 'FIN_ALMUERZO' | 'SALIDA') {
-    if (!this.empleadoIdentificado) return;
+  /** Los cuatro botones del kiosco; el backend decide cuáles están habilitados. */
+  readonly acciones: { tipo: TipoEvento; texto: string; icono: string; clase: string }[] = [
+    { tipo: 'ENTRADA', texto: 'Entrada', icono: '🚪', clase: 'entrada' },
+    { tipo: 'INICIO_ALMUERZO', texto: 'Salida a comer', icono: '🍔', clase: 'inicio-comida' },
+    { tipo: 'FIN_ALMUERZO', texto: 'Regreso de comer', icono: '☕', clase: 'fin-comida' },
+    { tipo: 'SALIDA', texto: 'Salida', icono: '🏠', clase: 'salida' },
+  ];
 
-    const ahora = new Date();
-    const fechaStr = ahora.toISOString().split('T')[0];
-    const horaStr = ahora.toTimeString().split(' ')[0];
+  registrando = false;
 
-    // Construimos el DTO mapeado a tu CreateAsistenciaDto del Backend
+  get hayBotonDisponible(): boolean {
+    const botones = this.empleadoIdentificado?.botones;
+    return !!botones && this.acciones.some((a) => botones[a.tipo]?.habilitado);
+  }
+
+  etiqueta(tipo: TipoEvento): string {
+    return this.acciones.find((a) => a.tipo === tipo)?.texto ?? tipo;
+  }
+
+  // Envía el evento seleccionado; el backend vuelve a validar secuencia y horario
+  registrarEvento(tipo: TipoEvento) {
+    if (!this.empleadoIdentificado || this.registrando) return;
+    if (!this.empleadoIdentificado.botones?.[tipo]?.habilitado) return;
+    this.registrando = true;
+
+    // Fecha y hora las fija el servidor; el kiosco solo indica quién y qué evento
     const asistenciaPayload = {
-      tenant_id: this.empleadoIdentificado.tenant_id, // Asegúrate de enviarlo desde el modelo de reconocer
       empleado_id: this.empleadoIdentificado.id,
-      fecha: fechaStr,
       tipo_evento: tipo,
-      hora: horaStr,
-      metodo_validacion: 'FACIAL',
       score_confianza_ia: parseFloat(this.scoreConfianzaActual.toFixed(2))
     };
 
-    // Consumimos el endpoint POST base de asistencias que ya tenías creado
     this.empleadosService.guardarAsistencia(asistenciaPayload).subscribe({
       next: () => {
-        this.mostrarToast(`¡${tipo} registrado con éxito con éxito! 🎉`, 'success');
+        this.registrando = false;
+        this.mostrarToast(`¡${this.etiqueta(tipo)} registrada con éxito! 🎉`, 'success');
         this.resetearPantallaKiosco();
       },
       error: (err) => {
+        this.registrando = false;
         console.error(err);
-        this.mostrarToast('Error al registrar la asistencia en el servidor', 'danger');
+        const mensaje = err?.error?.message;
+        this.mostrarToast(
+          typeof mensaje === 'string' ? mensaje : 'Error al registrar la asistencia en el servidor',
+          'danger'
+        );
         this.resetearPantallaKiosco();
       }
     });

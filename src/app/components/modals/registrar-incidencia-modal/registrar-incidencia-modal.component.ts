@@ -80,8 +80,10 @@ export class RegistrarIncidenciaModalComponent implements OnInit {
     this.isSaving = true;
     const formValues = this.incidenciaForm.value;
 
-    let supervisorId = 
-      localStorage.getItem('admin_empleado_id') || 
+    // El backend toma el aprobador del JWT; este valor solo satisface el DTO
+    let supervisorId =
+      localStorage.getItem('admin_user_id') ||
+      localStorage.getItem('admin_empleado_id') ||
       localStorage.getItem('admin_id') || 
       localStorage.getItem('admin_usuario_id') || 
       localStorage.getItem('user_id') || '';

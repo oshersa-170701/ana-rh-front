@@ -39,3 +39,9 @@
   color: #dc2626 !important; // Rojo ejecutivo de alta visibilidad
   font-weight: 700 !important;
 }
+/* Modal ancho para el historial de asistencias */
+ion-modal.modal-historial {
+  --width: min(1040px, 96vw);
+  --height: min(780px, 92vh);
+  --border-radius: 14px;
+}
