@@ -20,6 +20,7 @@ import { Empleado, EmpleadosService } from 'src/app/services/empleados';
 import { Empresa, Empresas as EmpresasService } from 'src/app/services/empresas';
 import { DIAS_SEMANA, Horario, HorariosService } from 'src/app/services/horarios';
 import { Sucursal, SucursalesService } from 'src/app/services/sucursales';
+import { fechaLocalISO } from 'src/app/services/asistencias';
 
 @Component({
   selector: 'app-horarios',
@@ -157,15 +158,22 @@ export class HorariosPage implements OnInit {
     await alerta.present();
   }
 
+  /** Fecha desde la que aplican los cambios de horario (los días anteriores no cambian). */
+  aplicarDesde = fechaLocalISO();
+  readonly hoy = fechaLocalISO();
+
   asignar(empleado: Empleado, horarioId: string) {
     const nuevo = horarioId || null;
     const anterior = empleado.horario_id ?? null;
     if (nuevo === anterior) return;
+    const desde = this.aplicarDesde || this.hoy;
 
     this.guardandoEmpleado = empleado.id!;
-    this.horariosService.asignar(empleado.id!, nuevo).subscribe({
+    this.horariosService.asignar(empleado.id!, nuevo, desde).subscribe({
       next: () => {
-        empleado.horario_id = nuevo;
+        // Si aplica en el futuro, hoy sigue vigente el horario anterior
+        empleado.horario_id = desde <= this.hoy ? nuevo : anterior;
+        if (desde > this.hoy) this.toast(`Cambio programado a partir del ${desde}`, 'success');
         this.guardandoEmpleado = null;
         this.toast(nuevo ? 'Horario asignado' : 'Horario retirado', 'success');
         // Refresca el conteo de asignados por horario

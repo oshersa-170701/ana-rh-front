@@ -64,6 +64,9 @@
         } @else {
           <p class="horario-texto sin-horario">Sin horario asignado</p>
         }
+        @if (etiquetaDiaHoy; as etiqueta) {
+          <p class="dia-especial">{{ etiqueta }}</p>
+        }
 
         @if (empleadoIdentificado.registros.length) {
           <div class="registros-hoy">

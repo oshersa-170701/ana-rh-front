@@ -50,9 +50,23 @@ export type EstadoDia =
   | 'SIN_SALIDA'
   | 'INCOMPLETO'
   | 'FALTA'
+  | 'FALTA_REPUESTA'
   | 'VACACIONES'
   | 'PERMISO'
+  | 'DESCANSO'
+  | 'INHABIL'
   | 'SIN_REGISTRO';
+
+/** Cómo quedó el día en el calendario laboral. */
+export type TipoDia =
+  | 'LABORAL'
+  | 'DESCANSO_SEMANAL'
+  | 'INHABIL'
+  | 'DESCANSO_OTORGADO'
+  | 'REPOSICION'
+  | 'TURNO_ESPECIAL'
+  | 'DIA_EXTRA'
+  | 'SIN_HORARIO';
 
 /** Una fila del resumen: un empleado en un día. */
 export interface DiaAsistencia {
@@ -77,6 +91,11 @@ export interface DiaAsistencia {
   metodo: 'FACIAL' | 'MANUAL' | 'MIXTO' | null;
   eventos: EventoDia[];
   corregido: boolean;
+  tipo_dia: TipoDia;
+  motivo_dia: string | null;
+  es_inhabil: boolean;
+  pagado_sin_trabajar: boolean;
+  excepcion: { id: string; tipo: string; con_goce: boolean | null; repone_fecha: string | null; motivo: string } | null;
   estado: EstadoDia;
   incidencias: any[];
 }
@@ -93,6 +112,9 @@ export interface ResumenAsistencias {
     incidencias: number;
     retardos: number;
     faltas: number;
+    faltas_repuestas: number;
+    dias_descanso: number;
+    dias_inhabiles: number;
     dias_vacaciones: number;
     dias_permiso: number;
     empleados: number;

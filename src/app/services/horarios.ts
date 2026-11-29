@@ -71,7 +71,11 @@ export class HorariosService {
   }
 
   /** horarioId = null quita el horario del empleado. */
-  asignar(empleadoId: string, horarioId: string | null): Observable<unknown> {
-    return this.http.put(`${this.apiUrl}/asignaciones/${empleadoId}`, { horario_id: horarioId });
+  /** Asigna desde `desde` (YYYY-MM-DD); los días anteriores conservan su horario. */
+  asignar(empleadoId: string, horarioId: string | null, desde?: string): Observable<unknown> {
+    return this.http.put(`${this.apiUrl}/asignaciones/${empleadoId}`, {
+      horario_id: horarioId,
+      ...(desde && { desde }),
+    });
   }
 }

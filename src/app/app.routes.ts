@@ -41,6 +41,12 @@ export const routes: Routes = [
         data: { title: 'Kioscos', isHome: false }
       },
       {
+        path: 'calendario',
+        loadComponent: () => import('./pages/admin/calendario/calendario.page').then(m => m.CalendarioPage),
+        canActivate: [staffGuard], // 👈 Supervisor (su sucursal) y superadmin (toda la empresa)
+        data: { title: 'Calendario laboral', isHome: false }
+      },
+      {
         path: 'horarios',
         loadComponent: () => import('./pages/admin/horarios/horarios.page').then(m => m.HorariosPage),
         canActivate: [staffGuard], // 👈 Supervisor (su sucursal) y superadmin (todas)

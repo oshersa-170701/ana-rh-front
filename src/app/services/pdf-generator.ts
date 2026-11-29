@@ -97,7 +97,7 @@ export class PdfGeneratorService {
 
     doc.setFont('Helvetica', 'normal');
     doc.text(periodoStr, 152, 58);
-    doc.text(`${detalle.dias_asistidos + (detalle.dias_vacaciones || 0)} días`, 152, 64);
+    doc.text(`${detalle.dias_asistidos + (detalle.dias_vacaciones || 0) + (detalle.dias_pagados_sin_trabajar || 0)} días`, 152, 64);
     doc.text(`$${Number(emp?.salario_diario || 0).toFixed(2)} MXN`, 152, 70);
 
     // --- 📊 TABLA FINANCIERA DE CONCEPTOS ---
@@ -108,12 +108,21 @@ export class PdfGeneratorService {
     
     const filas = [
       [
-        `Sueldo base (${detalle.dias_asistidos} trabajados${detalle.dias_vacaciones ? ` + ${detalle.dias_vacaciones} vacaciones` : ''})`,
+        `Sueldo base (${detalle.dias_asistidos} trabajados` +
+          `${detalle.dias_vacaciones ? ` + ${detalle.dias_vacaciones} vacaciones` : ''}` +
+          `${detalle.dias_pagados_sin_trabajar ? ` + ${detalle.dias_pagados_sin_trabajar} inhábiles/descansos pagados` : ''})`,
         `$${Number(detalle.pago_base).toFixed(2)}`,
         '$0.00',
       ],
       ['Horas Extra Totales (' + detalle.horas_extra + ' hrs)', `$${Number(detalle.pago_horas_extra).toFixed(2)}`, '$0.00'],
-      ['Faltas no pagadas (' + detalle.faltas + ')', '$0.00', '$0.00'],
+      ...(detalle.dias_extra || detalle.festivos_trabajados
+        ? [[
+            `Días especiales (${detalle.dias_extra || 0} extra 2×, ${detalle.festivos_trabajados || 0} festivo 3×)`,
+            `$${Number(detalle.pago_dias_especiales || 0).toFixed(2)}`,
+            '$0.00',
+          ]]
+        : []),
+      ['Faltas no pagadas (' + detalle.faltas + (detalle.faltas_repuestas ? `, ${detalle.faltas_repuestas} repuestas` : '') + ')', '$0.00', '$0.00'],
       ['Retardos (' + (detalle.retardos || 0) + ', informativo)', '$0.00', '$0.00'],
     ];
 

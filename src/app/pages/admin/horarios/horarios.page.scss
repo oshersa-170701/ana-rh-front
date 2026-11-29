@@ -310,3 +310,23 @@ select {
   font-size: 0.8rem;
   color: #64748b;
 }
+
+.aplicar-desde {
+  max-width: 420px;
+  margin-bottom: 12px;
+
+  input {
+    height: 40px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0 10px;
+    font-family: inherit;
+    color: #0f172a;
+    background: #fff;
+  }
+
+  small {
+    font-size: 0.78rem;
+    color: #64748b;
+  }
+}

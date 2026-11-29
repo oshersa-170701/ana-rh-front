@@ -97,6 +97,11 @@
           <p class="sub">No hay empleados activos en este alcance.</p>
         } @else {
           <div class="tabla-scroll">
+            <label class="campo aplicar-desde">
+              <span>Los cambios aplican desde</span>
+              <input type="date" [(ngModel)]="aplicarDesde">
+              <small>Los días anteriores conservan el horario que tenían. Usa una fecha futura para programar un cambio de turno.</small>
+            </label>
             <table class="tabla">
               <thead>
                 <tr>

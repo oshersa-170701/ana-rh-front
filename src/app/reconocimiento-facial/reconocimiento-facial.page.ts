@@ -310,6 +310,21 @@ export class ReconocimientoFacialPage implements OnInit, OnDestroy {
     return !!botones && this.acciones.some((a) => botones[a.tipo]?.habilitado);
   }
 
+  /** Aviso del calendario para hoy (reposición, turno especial, festivo…). */
+  get etiquetaDiaHoy(): string | null {
+    const e = this.empleadoIdentificado;
+    if (!e) return null;
+    switch (e.tipo_dia) {
+      case 'REPOSICION': return '🔁 Hoy es tu día de reposición';
+      case 'TURNO_ESPECIAL': return '🕒 Hoy tienes un turno especial';
+      case 'DIA_EXTRA': return '⭐ Día extra (se paga aparte)';
+      case 'INHABIL':
+      case 'DESCANSO_OTORGADO':
+      case 'DESCANSO_SEMANAL': return e.motivo_dia;
+      default: return null;
+    }
+  }
+
   etiqueta(tipo: TipoEvento): string {
     return this.acciones.find((a) => a.tipo === tipo)?.texto ?? tipo;
   }

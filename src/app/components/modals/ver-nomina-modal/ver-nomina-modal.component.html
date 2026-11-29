@@ -91,7 +91,8 @@
         </div>
       }
       <p class="nota-calculo">
-        Se pagan los días con entrada y salida más vacaciones. Faltas, permisos y días sin salida no se pagan;
+        Se pagan los días con entrada y salida, vacaciones, festivos/cierres pagados y descansos con goce.
+        Día extra 2× y festivo trabajado 3×. Faltas, permisos, descansos sin goce y días sin salida no se pagan;
         los retardos son informativos.
       </p>
 
@@ -102,7 +103,8 @@
               <th>Foto</th>
               <th>Colaborador</th>
               <th>Puesto</th>
-              <th class="text-center" title="Días trabajados + vacaciones">Días pagados</th>
+              <th class="text-center" title="Días trabajados + vacaciones + festivos/descansos pagados">Días pagados</th>
+              <th class="text-center" title="Días extra (2×) y festivos trabajados (3×)">Días especiales</th>
               <th class="text-center">Faltas</th>
               <th class="text-center">Retardos</th>
               <th class="text-center" title="Días con entrada sin salida">Sin salida</th>
@@ -141,12 +143,21 @@
                 
                 <td class="puesto-text">{{ item.empleado?.puesto || 'Sin Puesto' }}</td>
                 <td class="text-center num-destacado">
-                  {{ item.dias_asistidos + (item.dias_vacaciones || 0) }}
+                  {{ item.dias_asistidos + (item.dias_vacaciones || 0) + (item.dias_pagados_sin_trabajar || 0) }}
                   @if (item.dias_vacaciones) { <div class="curp-sub">{{ item.dias_vacaciones }} vac.</div> }
+                  @if (item.dias_pagados_sin_trabajar) { <div class="curp-sub">{{ item.dias_pagados_sin_trabajar }} inhábil/desc.</div> }
+                </td>
+                <td class="text-center">
+                  @if (item.dias_extra || item.festivos_trabajados) {
+                    @if (item.dias_extra) { <div>{{ item.dias_extra }} extra (2×)</div> }
+                    @if (item.festivos_trabajados) { <div>{{ item.festivos_trabajados }} festivo (3×)</div> }
+                    <div class="curp-sub">{{ item.pago_dias_especiales | currency:'MXN':'symbol':'1.2-2' }}</div>
+                  } @else { — }
                 </td>
                 <td class="text-center faltas-destacadas font-bold">
                   {{ item.faltas }}
                   @if (item.dias_permiso) { <div class="curp-sub">{{ item.dias_permiso }} permiso(s)</div> }
+                  @if (item.faltas_repuestas) { <div class="curp-sub">{{ item.faltas_repuestas }} repuesta(s)</div> }
                 </td>
                 <td class="text-center">
                   {{ item.retardos || 0 }}
@@ -156,7 +167,7 @@
                 <td class="text-center extra-destacadas font-bold">{{ item.horas_extra }} hrs</td>
                 
                 <td class="text-right dinero-text">{{ item.pago_base | currency:'MXN':'symbol':'1.2-2' }}</td>
-                <td class="text-right dinero-text text-success">+{{ item.pago_horas_extra | currency:'MXN':'symbol':'1.2-2' }}</td>
+                <td class="text-right dinero-text text-success">+{{ (+item.pago_horas_extra) + (+(item.pago_dias_especiales || 0)) | currency:'MXN':'symbol':'1.2-2' }}</td>
                 <td class="text-right total-pagar">{{ item.total_neto | currency:'MXN':'symbol':'1.2-2' }}</td>
                 
                 <td class="text-center">

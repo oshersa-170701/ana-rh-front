@@ -84,6 +84,9 @@
               <td class="horas">{{ duracion(dia.minutos_trabajados) }}</td>
               <td>
                 <span class="estado" [ngClass]="estado(dia).clase">{{ estado(dia).texto }}</span>
+                @if (etiquetaDia(dia); as etiqueta) {
+                  <span class="tipo-dia" [title]="dia.excepcion?.motivo || ''">{{ etiqueta }}</span>
+                }
                 @if (dia.corregido) {
                   <span class="metodo" title="Tiene checadas capturadas o corregidas a mano">✎ corregido</span>
                 }

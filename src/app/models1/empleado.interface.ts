@@ -16,6 +16,9 @@ export interface EmpleadoIdentificado {
   nombre: string;
   puesto: string;
   fecha: string;
+  /** Cómo quedó hoy en el calendario (LABORAL, REPOSICION, INHABIL…). */
+  tipo_dia: string;
+  motivo_dia: string | null;
   horario: {
     nombre: string;
     hora_entrada: string;

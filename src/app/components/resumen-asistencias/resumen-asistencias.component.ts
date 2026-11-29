@@ -12,6 +12,9 @@ const ESTADOS: Record<EstadoDia, { texto: string; clase: string }> = {
   SIN_SALIDA: { texto: 'Sin salida', clase: 'estado-alerta' },
   INCOMPLETO: { texto: 'Incompleto', clase: 'estado-alerta' },
   FALTA: { texto: 'Falta', clase: 'estado-falta' },
+  FALTA_REPUESTA: { texto: 'Falta repuesta', clase: 'estado-neutro' },
+  DESCANSO: { texto: 'Descanso', clase: 'estado-info' },
+  INHABIL: { texto: 'Inhábil', clase: 'estado-info' },
   VACACIONES: { texto: 'Vacaciones', clase: 'estado-info' },
   PERMISO: { texto: 'Permiso', clase: 'estado-neutro' },
   SIN_REGISTRO: { texto: 'Sin registro', clase: 'estado-neutro' },
@@ -51,6 +54,26 @@ export class ResumenAsistenciasComponent {
 
   get dias(): DiaAsistencia[] {
     return this.resumen?.dias ?? [];
+  }
+
+  /** Etiqueta del calendario para días especiales trabajados o ajustados. */
+  etiquetaDia(dia: DiaAsistencia): string | null {
+    const trabajado = !!(dia.entrada && dia.salida);
+    if (trabajado && dia.es_inhabil) return 'Festivo trabajado';
+    switch (dia.tipo_dia) {
+      case 'REPOSICION':
+        return dia.excepcion?.repone_fecha ? `Reposición (${dia.excepcion.repone_fecha})` : 'Reposición';
+      case 'DIA_EXTRA':
+        return 'Día extra';
+      case 'TURNO_ESPECIAL':
+        return dia.horario ? `Turno ${dia.horario.hora_entrada}–${dia.horario.hora_salida}` : 'Turno especial';
+      case 'DESCANSO_OTORGADO':
+        return dia.excepcion?.con_goce ? 'Con goce' : 'Sin goce';
+      case 'INHABIL':
+        return dia.motivo_dia?.replace('Día inhábil: ', '') ?? null;
+      default:
+        return null;
+    }
   }
 
   estado(dia: DiaAsistencia) {
