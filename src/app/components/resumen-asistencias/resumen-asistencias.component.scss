@@ -151,6 +151,9 @@
 .estado-info { background: #dbeafe; color: #1e40af; }
 .estado-alerta { background: #ffedd5; color: #9a3412; }
 .estado-neutro { background: #f1f5f9; color: #475569; }
+.estado-falta { background: #fee2e2; color: #b91c1c; }
+
+.kpi-falta .kpi-valor { color: #b91c1c; }
 
 .sr-only {
   position: absolute;

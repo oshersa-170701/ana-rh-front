@@ -37,6 +37,11 @@ export class NominasService {
   crearNomina(payload: { tenant_id: string; periodo_inicio: string; periodo_fin: string }): Observable<NominaResponse> {
     return this.http.post<NominaResponse>(this.apiUrl, payload);
   }
+  /** Recalcula una nómina en BORRADOR con las asistencias y correcciones actuales. */
+  recalcularNomina(id: string): Observable<NominaResponse> {
+    return this.http.post<NominaResponse>(`${this.apiUrl}/${id}/recalcular`, {});
+  }
+
   cambiarEstatusNomina(id: string, estatus: string): Observable<NominaResponse> {
     return this.http.patch<NominaResponse>(`${this.apiUrl}/${id}/estatus`, { estatus });
   }

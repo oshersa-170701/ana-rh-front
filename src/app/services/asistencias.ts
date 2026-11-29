@@ -43,7 +43,15 @@ export interface CorreccionAsistencia {
   created_at: string;
 }
 
-export type EstadoDia ='COMPLETO' | 'EN_CURSO' | 'SIN_SALIDA' | 'INCOMPLETO' | 'SIN_REGISTRO';
+export type EstadoDia =
+  | 'COMPLETO'
+  | 'EN_CURSO'
+  | 'SIN_SALIDA'
+  | 'INCOMPLETO'
+  | 'FALTA'
+  | 'VACACIONES'
+  | 'PERMISO'
+  | 'SIN_REGISTRO';
 
 /** Una fila del resumen: un empleado en un día. */
 export interface DiaAsistencia {
@@ -83,6 +91,9 @@ export interface ResumenAsistencias {
     minutos_trabajados: number;
     incidencias: number;
     retardos: number;
+    faltas: number;
+    dias_vacaciones: number;
+    dias_permiso: number;
     empleados: number;
   };
   dias: DiaAsistencia[];

@@ -16,7 +16,7 @@ import { NominasService } from 'src/app/services/nominas';
 import { EstatusNomina, NominaResponse, NominaDetalleResponse } from 'src/app/models1/nomina.interface';
 import { PdfGeneratorService } from 'src/app/services/pdf-generator';
 import { addIcons } from 'ionicons';
-import { documentAttachOutline, arrowBackOutline, shieldCheckmarkOutline, cashOutline, closeOutline } from 'ionicons/icons';
+import { documentAttachOutline, arrowBackOutline, shieldCheckmarkOutline, cashOutline, closeOutline, refreshOutline } from 'ionicons/icons';
 
 @Component({
   selector: 'app-ver-nomina-modal',
@@ -50,10 +50,31 @@ export class VerNominaModalComponent implements OnInit {
     private alertCtrl: AlertController, 
     private nominasService: NominasService,
     private pdfService: PdfGeneratorService // 👈 2. Inyectamos el servicio de PDF
-  ) { addIcons({closeOutline,shieldCheckmarkOutline,cashOutline,documentAttachOutline,arrowBackOutline}); }
+  ) { addIcons({closeOutline,shieldCheckmarkOutline,cashOutline,documentAttachOutline,arrowBackOutline,refreshOutline}); }
 
   ngOnInit() {
     this.cargarDetalleCompleto();
+  }
+
+  recalculando = false;
+
+  get diasSinSalida(): number {
+    return (this.nomina?.detalles ?? []).reduce((s, d) => s + (d.dias_sin_salida || 0), 0);
+  }
+
+  /** Recalcula la nómina en borrador con las asistencias y correcciones actuales. */
+  recalcular() {
+    this.recalculando = true;
+    this.nominasService.recalcularNomina(this.nominaId).subscribe({
+      next: (data) => {
+        this.nomina = data;
+        this.recalculando = false;
+      },
+      error: (err) => {
+        this.recalculando = false;
+        this.mostrarAlertaError(err.error?.message || 'No se pudo recalcular la nómina.');
+      },
+    });
   }
 
   cargarDetalleCompleto() {

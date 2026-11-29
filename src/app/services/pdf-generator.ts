@@ -97,7 +97,7 @@ export class PdfGeneratorService {
 
     doc.setFont('Helvetica', 'normal');
     doc.text(periodoStr, 152, 58);
-    doc.text(`${detalle.dias_asistidos} días`, 152, 64);
+    doc.text(`${detalle.dias_asistidos + (detalle.dias_vacaciones || 0)} días`, 152, 64);
     doc.text(`$${Number(emp?.salario_diario || 0).toFixed(2)} MXN`, 152, 70);
 
     // --- 📊 TABLA FINANCIERA DE CONCEPTOS ---
@@ -107,9 +107,14 @@ export class PdfGeneratorService {
     const columnas = ['CONCEPTO', 'PERCEPCIONES', 'DEDUCCIONES'];
     
     const filas = [
-      ['Sueldo Base Ordinario', `$${Number(detalle.pago_base).toFixed(2)}`, '$0.00'],
+      [
+        `Sueldo base (${detalle.dias_asistidos} trabajados${detalle.dias_vacaciones ? ` + ${detalle.dias_vacaciones} vacaciones` : ''})`,
+        `$${Number(detalle.pago_base).toFixed(2)}`,
+        '$0.00',
+      ],
       ['Horas Extra Totales (' + detalle.horas_extra + ' hrs)', `$${Number(detalle.pago_horas_extra).toFixed(2)}`, '$0.00'],
-      ['Faltas e Incidencias Registradas (' + detalle.faltas + ')', '$0.00', '$0.00'],
+      ['Faltas no pagadas (' + detalle.faltas + ')', '$0.00', '$0.00'],
+      ['Retardos (' + (detalle.retardos || 0) + ', informativo)', '$0.00', '$0.00'],
     ];
 
     autoTable(doc, {

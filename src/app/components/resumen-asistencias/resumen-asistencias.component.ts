@@ -10,6 +10,9 @@ const ESTADOS: Record<EstadoDia, { texto: string; clase: string }> = {
   EN_CURSO: { texto: 'En curso', clase: 'estado-info' },
   SIN_SALIDA: { texto: 'Sin salida', clase: 'estado-alerta' },
   INCOMPLETO: { texto: 'Incompleto', clase: 'estado-alerta' },
+  FALTA: { texto: 'Falta', clase: 'estado-falta' },
+  VACACIONES: { texto: 'Vacaciones', clase: 'estado-info' },
+  PERMISO: { texto: 'Permiso', clase: 'estado-neutro' },
   SIN_REGISTRO: { texto: 'Sin registro', clase: 'estado-neutro' },
 };
 

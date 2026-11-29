@@ -36,7 +36,20 @@
         
         <div class="acciones-estatus">
           @if (nomina.estatus === EstatusEnum.BORRADOR) {
-            <ion-button 
+            <ion-button
+              class="btn-estatus-action btn-recalcular"
+              size="small"
+              fill="outline"
+              [disabled]="procesandoEstatus || recalculando"
+              (click)="recalcular()"
+              title="Vuelve a calcular con las asistencias y correcciones actuales">
+              @if (!recalculando) {
+                <ion-icon slot="start" name="refresh-outline"></ion-icon>
+              }
+              {{ recalculando ? 'Recalculando...' : 'Recalcular' }}
+            </ion-button>
+
+            <ion-button
               class="btn-estatus-action btn-timbrar"
               size="small" 
               [disabled]="procesandoEstatus"
@@ -71,6 +84,17 @@
 
       <hr class="divisor" />
 
+      @if (nomina.estatus === EstatusEnum.BORRADOR && diasSinSalida > 0) {
+        <div class="aviso-pendientes">
+          Hay {{ diasSinSalida }} día(s) con entrada pero sin salida. No se pagan y no podrás timbrar
+          hasta corregirlos en <b>Asistencias</b> y presionar <b>Recalcular</b>.
+        </div>
+      }
+      <p class="nota-calculo">
+        Se pagan los días con entrada y salida más vacaciones. Faltas, permisos y días sin salida no se pagan;
+        los retardos son informativos.
+      </p>
+
       <div class="tabla-wrapper">
         <table class="tabla-detalles">
           <thead>
@@ -78,8 +102,10 @@
               <th>Foto</th>
               <th>Colaborador</th>
               <th>Puesto</th>
-              <th class="text-center">Días Lab</th>
+              <th class="text-center" title="Días trabajados + vacaciones">Días pagados</th>
               <th class="text-center">Faltas</th>
+              <th class="text-center">Retardos</th>
+              <th class="text-center" title="Días con entrada sin salida">Sin salida</th>
               <th class="text-center">Hrs Extra</th>
               <th class="text-right">Pago Base</th>
               <th class="text-right">Pago Extra</th>
@@ -114,8 +140,19 @@
                 </td>
                 
                 <td class="puesto-text">{{ item.empleado?.puesto || 'Sin Puesto' }}</td>
-                <td class="text-center num-destacado">{{ item.dias_asistidos }}</td>
-                <td class="text-center faltas-destacadas font-bold">{{ item.faltas }}</td>
+                <td class="text-center num-destacado">
+                  {{ item.dias_asistidos + (item.dias_vacaciones || 0) }}
+                  @if (item.dias_vacaciones) { <div class="curp-sub">{{ item.dias_vacaciones }} vac.</div> }
+                </td>
+                <td class="text-center faltas-destacadas font-bold">
+                  {{ item.faltas }}
+                  @if (item.dias_permiso) { <div class="curp-sub">{{ item.dias_permiso }} permiso(s)</div> }
+                </td>
+                <td class="text-center">
+                  {{ item.retardos || 0 }}
+                  @if (item.minutos_retardo) { <div class="curp-sub">{{ item.minutos_retardo }} min</div> }
+                </td>
+                <td class="text-center" [class.sin-salida-alerta]="item.dias_sin_salida > 0">{{ item.dias_sin_salida || 0 }}</td>
                 <td class="text-center extra-destacadas font-bold">{{ item.horas_extra }} hrs</td>
                 
                 <td class="text-right dinero-text">{{ item.pago_base | currency:'MXN':'symbol':'1.2-2' }}</td>
