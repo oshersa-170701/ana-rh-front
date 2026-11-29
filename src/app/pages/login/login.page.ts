@@ -64,6 +64,11 @@ async onLogin() {
     // 1. Intentamos loguear primero como Superadmin global
     this.authService.loginSuperadmin(this.user, this.password_hash).subscribe({
       next: () => {
+        if (this.authService.esAdministrador()) {
+          this.showToast('¡Bienvenido, Administrador!', 'success');
+          this.router.navigate(['/dashboard/home-supervisor']);
+          return;
+        }
         this.showToast('¡Bienvenido Superadmin!', 'success');
         this.router.navigate(['/dashboard']); // Va a la raíz del dashboard (home-admin)
       },

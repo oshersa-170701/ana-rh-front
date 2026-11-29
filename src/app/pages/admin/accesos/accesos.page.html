@@ -1,0 +1,170 @@
+<app-header titulo="Accesos" [esHome]="false"></app-header>
+
+<ion-content [fullscreen]="true" class="custom-bg">
+
+  <!-- Supervisores -->
+  <div class="panel-container">
+    <div class="panel-header">
+      <div>
+        <h2>Supervisores</h2>
+        <p>Colaboradores que pueden entrar al panel. Ven asistencias, horarios, calendario, personal y nómina
+          de <b>su sucursal</b> o de <b>toda su empresa</b>, según el alcance que les des.</p>
+      </div>
+      @if (!mostrarFormSup) {
+        <button type="button" class="btn-primario" (click)="nuevoSupervisor()">Dar acceso</button>
+      }
+    </div>
+
+    @if (mostrarFormSup) {
+      <form class="formulario" (ngSubmit)="guardarSupervisor()">
+        <h3>{{ formSup.editandoId ? 'Editar acceso' : 'Nuevo supervisor' }}</h3>
+        <div class="fila">
+          <label class="campo ancho">
+            <span>Colaborador</span>
+            <select name="empleado" [(ngModel)]="formSup.empleadoId" [disabled]="!!formSup.editandoId">
+              <option value="">Elige al colaborador…</option>
+              @if (formSup.editandoId) {
+                @for (s of supervisores; track s.id) {
+                  @if (s.id === formSup.editandoId) { <option [value]="s.id">{{ s.nombre_completo }}</option> }
+                }
+              } @else {
+                @for (e of candidatos; track e.id) { <option [value]="e.id">{{ etiquetaEmpleado(e) }}</option> }
+              }
+            </select>
+          </label>
+          <label class="campo">
+            <span>Usuario</span>
+            <input type="text" name="user" [(ngModel)]="formSup.user" maxlength="100" autocomplete="off" placeholder="ej. jperez">
+          </label>
+          <label class="campo">
+            <span>{{ formSup.editandoId ? 'Nueva contraseña (opcional)' : 'Contraseña' }}</span>
+            <input type="password" name="password" [(ngModel)]="formSup.password" maxlength="72" autocomplete="new-password" placeholder="Mínimo 8 caracteres">
+          </label>
+          <label class="campo">
+            <span>Alcance</span>
+            <select name="alcance" [(ngModel)]="formSup.alcance">
+              <option value="SUCURSAL">Solo su sucursal</option>
+              <option value="EMPRESA">Toda la empresa</option>
+            </select>
+          </label>
+        </div>
+        @if (!esSuperadmin && !formSup.editandoId) {
+          <p class="nota">La lista muestra el personal de la empresa y sucursal activas de tu panel.</p>
+        }
+        @if (errorSup) { <div class="aviso-error">{{ errorSup }}</div> }
+        <div class="acciones">
+          <button type="button" class="btn-secundario" (click)="cancelarSupervisor()">Cancelar</button>
+          <button type="submit" class="btn-primario" [disabled]="guardandoSup">
+            {{ guardandoSup ? 'Guardando…' : 'Guardar' }}
+          </button>
+        </div>
+      </form>
+    }
+
+    @if (cargandoSupervisores) {
+      <div class="cargando"><ion-spinner name="crescent"></ion-spinner></div>
+    } @else if (supervisores.length === 0) {
+      <div class="vacio">Todavía no hay supervisores.</div>
+    } @else {
+      <ul class="lista">
+        @for (s of supervisores; track s.id) {
+          <li>
+            <div class="detalle">
+              <strong>{{ s.nombre_completo }}</strong>
+              <span class="sub">
+                Usuario: {{ s.user }} ·
+                {{ s.sucursal?.nombre || 'Sin sucursal' }}{{ s.empresa ? ' · ' + s.empresa.nombre : '' }}
+                @if (!s.estatus) { · <b class="inactivo">dado de baja</b> }
+              </span>
+            </div>
+            <span class="chip" [class.chip-empresa]="s.alcance_supervisor === 'EMPRESA'">{{ textoAlcance(s.alcance_supervisor) }}</span>
+            <div class="botones">
+              <button type="button" class="btn-secundario btn-chico" (click)="editarSupervisor(s)">Editar</button>
+              <button type="button" class="btn-peligro" (click)="quitarSupervisor(s)">Quitar acceso</button>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <!-- Administradores (solo superadmin) -->
+  @if (esSuperadmin) {
+    <div class="panel-container">
+      <div class="panel-header">
+        <div>
+          <h2>Administradores</h2>
+          <p>Dueños o responsables de una o varias empresas. Tienen todo lo del supervisor en sus empresas
+            y además dan de alta a sus supervisores. Kioscos, empresas y sucursales siguen siendo tuyos.</p>
+        </div>
+        @if (!mostrarFormAdm) {
+          <button type="button" class="btn-primario" (click)="nuevoAdministrador()">Nuevo administrador</button>
+        }
+      </div>
+
+      @if (mostrarFormAdm) {
+        <form class="formulario" (ngSubmit)="guardarAdministrador()">
+          <h3>{{ formAdm.editandoId ? 'Editar administrador' : 'Nuevo administrador' }}</h3>
+          <div class="fila">
+            <label class="campo ancho">
+              <span>Nombre</span>
+              <input type="text" name="nombre" [(ngModel)]="formAdm.nombre" maxlength="150" placeholder="ej. Laura Gómez">
+            </label>
+            <label class="campo">
+              <span>Usuario</span>
+              <input type="text" name="user" [(ngModel)]="formAdm.user" maxlength="100" autocomplete="off"
+                [disabled]="!!formAdm.editandoId" placeholder="ej. lgomez">
+            </label>
+            <label class="campo">
+              <span>{{ formAdm.editandoId ? 'Nueva contraseña (opcional)' : 'Contraseña' }}</span>
+              <input type="password" name="password" [(ngModel)]="formAdm.password" maxlength="72" autocomplete="new-password" placeholder="Mínimo 8 caracteres">
+            </label>
+          </div>
+          <fieldset class="empresas">
+            <legend>Empresas que administra</legend>
+            @for (e of empresas; track e.id) {
+              <label class="check">
+                <input type="checkbox" [name]="'emp-' + e.id" [(ngModel)]="formAdm.empresas[e.id!]"> {{ e.nombre }}
+              </label>
+            } @empty {
+              <span class="sub">No hay empresas registradas.</span>
+            }
+          </fieldset>
+          @if (errorAdm) { <div class="aviso-error">{{ errorAdm }}</div> }
+          <div class="acciones">
+            <button type="button" class="btn-secundario" (click)="cancelarAdministrador()">Cancelar</button>
+            <button type="submit" class="btn-primario" [disabled]="guardandoAdm">
+              {{ guardandoAdm ? 'Guardando…' : 'Guardar' }}
+            </button>
+          </div>
+        </form>
+      }
+
+      @if (cargandoAdmins) {
+        <div class="cargando"><ion-spinner name="crescent"></ion-spinner></div>
+      } @else if (administradores.length === 0) {
+        <div class="vacio">Todavía no hay administradores.</div>
+      } @else {
+        <ul class="lista">
+          @for (a of administradores; track a.id) {
+            <li [class.apagado]="!a.activo">
+              <div class="detalle">
+                <strong>{{ a.nombre || a.user }}</strong>
+                <span class="sub">Usuario: {{ a.user }} · {{ nombresEmpresas(a) }}</span>
+              </div>
+              <span class="chip" [class.chip-inactivo]="!a.activo">{{ a.activo ? 'Activo' : 'Inactivo' }}</span>
+              <div class="botones">
+                <button type="button" class="btn-secundario btn-chico" (click)="editarAdministrador(a)">Editar</button>
+                <button type="button" class="btn-secundario btn-chico" (click)="cambiarActivo(a)">
+                  {{ a.activo ? 'Desactivar' : 'Activar' }}
+                </button>
+                <button type="button" class="btn-peligro" (click)="eliminarAdministrador(a)">Eliminar</button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+
+</ion-content>

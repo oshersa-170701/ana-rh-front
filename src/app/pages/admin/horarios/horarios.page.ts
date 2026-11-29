@@ -33,6 +33,8 @@ export class HorariosPage implements OnInit {
   readonly dias = DIAS_SEMANA;
 
   esSuperadmin = false;
+  /** Administrador o supervisor de empresa: elige sucursal y ve la columna de sucursal. */
+  veTodaLaEmpresa = false;
   cargando = true;
 
   empresas: Empresa[] = [];
@@ -59,10 +61,18 @@ export class HorariosPage implements OnInit {
   }
 
   ngOnInit() {
-    this.esSuperadmin = this.authService.getUserRole() === 'superadmin';
+    this.esSuperadmin = this.authService.esSuperadmin();
+    this.veTodaLaEmpresa = this.authService.veTodaLaEmpresa();
     if (this.esSuperadmin) {
       this.empresasService.getEmpresas().subscribe({ next: (e) => (this.empresas = e) });
       this.sucursalesService.getSucursales().subscribe({ next: (s) => (this.sucursales = s) });
+    } else if (this.veTodaLaEmpresa) {
+      // Empresa y sucursal activas del panel (sucursal vacía = todas)
+      this.empresaId = this.authService.getTenantId() || '';
+      this.sucursalId = this.authService.getSucursalId() || '';
+      if (this.empresaId) {
+        this.empleadosService.getSucursalesByTenant(this.empresaId).subscribe({ next: (s) => (this.sucursales = s) });
+      }
     }
     this.cargar();
   }
@@ -118,7 +128,7 @@ export class HorariosPage implements OnInit {
       component: HorarioFormModalComponent,
       componentProps: {
         horario,
-        sucursales: this.esSuperadmin ? this.sucursalesFiltradas : [],
+        sucursales: this.veTodaLaEmpresa ? this.sucursalesFiltradas : [],
         sucursalId: this.sucursalId,
       },
     });

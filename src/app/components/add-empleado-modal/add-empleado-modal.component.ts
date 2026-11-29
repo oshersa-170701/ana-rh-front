@@ -60,7 +60,11 @@ export class AddEmpleadoModalComponent {
           this.listaSucursales = sedes;
           
           // Opcional: Si solo tiene una sucursal asignada, la preseleccionamos automáticamente
-          if (this.listaSucursales.length === 1) {
+          // Preselecciona la sucursal activa o, si solo hay una, esa
+          const activa = localStorage.getItem('admin_sucursal_id');
+          if (activa && this.listaSucursales.some((s: any) => s.id === activa)) {
+            this.empleadoForm.get('sucursal_id')?.setValue(activa);
+          } else if (this.listaSucursales.length === 1) {
             this.empleadoForm.get('sucursal_id')?.setValue(this.listaSucursales[0].id);
           }
         },

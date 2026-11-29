@@ -69,7 +69,7 @@
       <div [class.recargando]="cargando">
         <app-resumen-asistencias
           [resumen]="resumen"
-          [mostrarSucursal]="esSuperadmin"
+          [mostrarSucursal]="veTodaLaEmpresa"
           [puedeRegistrarIncidencia]="!esSuperadmin"
           [puedeCorregir]="true"
           (corregir)="abrirCorreccion($event)"

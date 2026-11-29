@@ -31,6 +31,7 @@ type Preset = 'hoy' | '7' | '15' | 'mes' | null;
 })
 export class AsistenciasPage implements OnInit {
   esSuperadmin = false;
+  veTodaLaEmpresa = false;
   cargando = false;
   error = '';
 
@@ -59,7 +60,8 @@ export class AsistenciasPage implements OnInit {
   ) {}
 
   ngOnInit() {
-    this.esSuperadmin = this.authService.getUserRole() === 'superadmin';
+    this.esSuperadmin = this.authService.esSuperadmin();
+    this.veTodaLaEmpresa = this.authService.veTodaLaEmpresa();
     this.aplicarPreset('7', false);
 
     if (this.esSuperadmin) {

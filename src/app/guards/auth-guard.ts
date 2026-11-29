@@ -17,13 +17,12 @@ export const superadminGuard: CanActivateFn = (route, state) => {
   return false;
 };
 
-// 🛡️ Rutas compartidas por superadmin y supervisor (ej. Asistencias).
-// El backend vuelve a validar el rol y limita al supervisor a su sucursal.
+// 🛡️ Rutas compartidas por superadmin, administrador y supervisor (ej. Asistencias).
+// El backend vuelve a validar el rol y limita a cada quien a su alcance.
 export const staffGuard: CanActivateFn = () => {
   const authService = inject(AuthService);
-  const rol = authService.getUserRole();
 
-  if (authService.isLoggedIn() && (rol === 'superadmin' || rol === 'admin_sucursal')) {
+  if (authService.isLoggedIn() && (authService.esSuperadmin() || authService.esOperativo())) {
     return true;
   }
 
@@ -31,17 +30,27 @@ export const staffGuard: CanActivateFn = () => {
   return false;
 };
 
-// 🛡️ CONTROL 2: Exclusivo para rutas del Supervisor de Sucursal (/personal-sucursal, etc.)
+// 🛡️ CONTROL 2: Pantallas operativas (supervisor y administrador de empresas)
 export const supervisorGuard: CanActivateFn = (route, state) => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
-  if (authService.isLoggedIn() && authService.getUserRole() === 'admin_sucursal') {
+  if (authService.isLoggedIn() && authService.esOperativo()) {
     return true;
   }
 
-  // Si no es supervisor de sucursal, revocamos y mandamos al login
-  console.warn('Acceso denegado: Se requería rol Administrador de Sucursal');
+  // Si no es supervisor ni administrador, revocamos y mandamos al login
+  console.warn('Acceso denegado: Se requería rol Supervisor o Administrador');
+  authService.logout();
+  return false;
+};
+
+// 🛡️ Alta de supervisores (y administradores): superadmin y administrador
+export const gestionAccesosGuard: CanActivateFn = () => {
+  const authService = inject(AuthService);
+  if (authService.isLoggedIn() && (authService.esSuperadmin() || authService.esAdministrador())) {
+    return true;
+  }
   authService.logout();
   return false;
 };

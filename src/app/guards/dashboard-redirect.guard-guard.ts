@@ -8,8 +8,8 @@ export const dashboardRedirectGuard: CanActivateFn = (route, state) => {
   const role = authService.getUserRole();
 
   if (authService.isLoggedIn()) {
-    // 🏢 Si es supervisor, lo mandamos directo a su home de supervisor
-    if (role === 'admin_sucursal') {
+    // 🏢 Supervisor y administrador van a su panel operativo
+    if (role === 'admin_sucursal' || role === 'admin_empresa') {
       router.navigate(['/dashboard/home-supervisor']);
       return false;
     }

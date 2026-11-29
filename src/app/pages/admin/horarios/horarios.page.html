@@ -51,7 +51,7 @@
                 <header>
                   <div>
                     <h4>{{ h.nombre }}</h4>
-                    @if (esSuperadmin && h.sucursal) {
+                    @if (veTodaLaEmpresa && h.sucursal) {
                       <span class="sub">{{ h.sucursal.nombre }}{{ h.empresa ? ' · ' + h.empresa.nombre : '' }}</span>
                     }
                   </div>
@@ -106,7 +106,7 @@
               <thead>
                 <tr>
                   <th>Colaborador</th>
-                  @if (esSuperadmin) { <th>Sucursal</th> }
+                  @if (veTodaLaEmpresa) { <th>Sucursal</th> }
                   <th>Horario</th>
                 </tr>
               </thead>
@@ -117,7 +117,7 @@
                       <div class="nombre">{{ e.nombre_completo }}</div>
                       <div class="sub">{{ e.puesto || 'Sin puesto' }}</div>
                     </td>
-                    @if (esSuperadmin) { <td>{{ e.sucursal?.nombre || '—' }}</td> }
+                    @if (veTodaLaEmpresa) { <td>{{ e.sucursal?.nombre || '—' }}</td> }
                     <td>
                       <div class="celda-horario">
                       <select [ngModel]="e.horario_id ?? ''" (ngModelChange)="asignar(e, $event)"

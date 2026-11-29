@@ -59,7 +59,8 @@ export class EmpleadosSupervisorPage implements OnInit {
       next: (data) => {
         // Filtramos para renderizar únicamente el personal de esta sede
         this.empleadosSucursal = data.filter(emp => 
-          emp.sucursal_id === miSucursal && emp.tenant_id === miEmpresa
+          // Empresa y sucursal activas (sucursal vacía = todas, para quien ve toda la empresa)
+          emp.tenant_id === miEmpresa && (!miSucursal || emp.sucursal_id === miSucursal)
         );
         this.loading = false;
       },

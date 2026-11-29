@@ -26,9 +26,11 @@
           </select>
         </label>
       }
-      <button type="button" class="btn-secundario" [disabled]="esSuperadmin && !empresaId" (click)="cargarFestivos()">
-        Cargar festivos oficiales {{ anio }}
-      </button>
+      @if (veTodaLaEmpresa) {
+        <button type="button" class="btn-secundario" [disabled]="!empresaId" (click)="cargarFestivos()">
+          Cargar festivos oficiales {{ anio }}
+        </button>
+      }
     </div>
 
     <form class="alta" (ngSubmit)="crearInhabil()">
@@ -47,20 +49,12 @@
           <option value="FESTIVO">Festivo</option>
         </select>
       </label>
-      @if (esSuperadmin) {
+      @if (veTodaLaEmpresa) {
         <label class="campo">
           <span>Aplica a</span>
           <select name="sucursal" [(ngModel)]="nuevoInhabil.sucursal_id">
             <option value="">Toda la empresa</option>
             @for (s of sucursalesDeEmpresa; track s.id) { <option [value]="s.id">{{ s.nombre }}</option> }
-          </select>
-        </label>
-      } @else {
-        <label class="campo">
-          <span>Aplica a</span>
-          <select name="alcance" [(ngModel)]="nuevoInhabil.alcance">
-            <option value="EMPRESA">Toda la empresa</option>
-            <option value="SUCURSAL">Solo mi sucursal</option>
           </select>
         </label>
       }
@@ -69,7 +63,11 @@
       </label>
       <button type="submit" class="btn-primario">Agregar</button>
     </form>
-    <p class="nota">Cada empresa administra sus propios días: los de "toda la empresa" aplican a todas sus sucursales.</p>
+    @if (veTodaLaEmpresa) {
+      <p class="nota">Los días de "toda la empresa" aplican a todas sus sucursales.</p>
+    } @else {
+      <p class="nota">Los días que agregues aplican a tu sucursal. Los de toda la empresa los registra el administrador.</p>
+    }
     @if (errorInhabil) { <div class="aviso-error">{{ errorInhabil }}</div> }
 
     @if (cargandoInhabiles) {
@@ -113,7 +111,7 @@
       <select [(ngModel)]="empleadoId" (change)="cargarExcepciones()">
         <option value="">Selecciona…</option>
         @for (e of empleados; track e.id) {
-          <option [value]="e.id">{{ e.nombre_completo }}{{ esSuperadmin && e.sucursal?.nombre ? ' · ' + e.sucursal?.nombre : '' }}</option>
+          <option [value]="e.id">{{ e.nombre_completo }}{{ veTodaLaEmpresa && e.sucursal?.nombre ? ' · ' + e.sucursal?.nombre : '' }}</option>
         }
       </select>
     </label>
