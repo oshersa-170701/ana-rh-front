@@ -107,3 +107,22 @@ ion-button.ion-focused {
     transform: none !important;
   }
 }
+
+/*
+ * Encabezados de listados (título + botón): en pantallas angostas el botón
+ * baja a la siguiente línea en lugar de salirse del recuadro.
+ */
+.info-header,
+.seccion-header,
+.table-header-actions {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (max-width: 576px) {
+  .info-header ion-button,
+  .seccion-header ion-button,
+  .table-header-actions ion-button {
+    width: 100%;
+  }
+}

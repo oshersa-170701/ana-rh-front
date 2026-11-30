@@ -193,3 +193,16 @@
   font-weight: 500;
   font-style: italic;
 }
+.col-sucursal { flex: 1 1 140px; padding-right: 12px; color: #475569; font-weight: 600; }
+
+.avatar-inicial {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #e0e7ff;
+  color: #1e40af;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

@@ -36,6 +36,16 @@ export class EmpleadosSupervisorPage implements OnInit {
   estado: FiltroEstado = 'activos';
   readonly estaActivo = estaActivo;
 
+  /** "Empresa · Sucursal" activas (o "todas las sucursales"). */
+  get contexto(): string {
+    return [this.authService.getEmpresaNombre(), this.authService.getSucursalNombre()].filter(Boolean).join(' · ');
+  }
+
+  /** Columna de sucursal solo cuando se ven todas las sucursales. */
+  get mostrarSucursal(): boolean {
+    return !this.authService.getSucursalId();
+  }
+
   get visibles(): Empleado[] {
     return filtrarEmpleados(this.empleadosSucursal, this.busqueda, this.estado);
   }

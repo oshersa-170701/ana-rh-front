@@ -135,7 +135,12 @@
                       <div class="nombre">{{ e.nombre_completo }} @if (!estaActivo(e.estatus)) { <span class="chip-inactivo">Inactivo</span> }</div>
                       <div class="sub">{{ e.puesto || 'Sin puesto' }}</div>
                     </td>
-                    @if (veTodaLaEmpresa) { <td>{{ e.sucursal?.nombre || '—' }}</td> }
+                    @if (veTodaLaEmpresa) {
+                      <td>
+                        {{ e.sucursal?.nombre || '—' }}
+                        @if (esSuperadmin && e.empresa?.nombre) { <div class="sub">{{ e.empresa?.nombre }}</div> }
+                      </td>
+                    }
                     <td>
                       <div class="celda-horario">
                       <select [ngModel]="e.horario_id ?? ''" (ngModelChange)="asignar(e, $event)"

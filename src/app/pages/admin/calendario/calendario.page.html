@@ -51,7 +51,7 @@
       </label>
       @if (veTodaLaEmpresa) {
         <label class="campo">
-          <span>Aplica a</span>
+          <span>Aplica para</span>
           <select name="sucursal" [(ngModel)]="nuevoInhabil.sucursal_id">
             <option value="">Toda la empresa</option>
             @for (s of sucursalesDeEmpresa; track s.id) { <option [value]="s.id">{{ s.nombre }}</option> }

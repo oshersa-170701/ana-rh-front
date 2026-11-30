@@ -116,7 +116,10 @@ export class CalendarioPage implements OnInit {
 
   /** Colaboradores del selector (búsqueda + activos/inactivos); conserva el elegido. */
   get empleadosVisibles(): Empleado[] {
-    const lista = filtrarEmpleados(this.empleados, this.busquedaEmpleado, this.estadoEmpleado);
+    const deEmpresa = this.esSuperadmin && this.empresaId
+      ? this.empleados.filter((e) => e.tenant_id === this.empresaId)
+      : this.empleados;
+    const lista = filtrarEmpleados(deEmpresa, this.busquedaEmpleado, this.estadoEmpleado);
     const elegido = this.empleados.find((e) => e.id === this.empleadoId);
     return elegido && !lista.includes(elegido) ? [elegido, ...lista] : lista;
   }

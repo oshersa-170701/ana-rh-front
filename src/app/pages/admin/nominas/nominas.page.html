@@ -6,7 +6,7 @@
     <div class="seccion-header">
       <div class="titulos">
         <h2>Historial de Nóminas</h2>
-        <p>Generación, auditoría y congelado de desgloses de sueldos por período.</p>
+        <p>{{ empresaNombre ? empresaNombre + ' · ' : '' }}Generación, auditoría y congelado de desgloses de sueldos por período.</p>
       </div>
       <ion-button class="btn-principal" (click)="abrirModalNuevaNomina()">
         Generar Período
@@ -55,7 +55,7 @@
             } @empty {
               <tr>
                 <td colspan="6" class="text-center tabla-vacia">
-                  No se han generado períodos de nómina para esta sucursal.
+                  No se han generado períodos de nómina para esta empresa.
                 </td>
               </tr>
             }

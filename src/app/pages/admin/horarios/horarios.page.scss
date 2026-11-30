@@ -364,3 +364,5 @@ select {
   border: 1px solid #cbd5e1;
   vertical-align: middle;
 }
+
+.seccion-cabecera select { width: auto; min-width: 140px; flex: 0 0 auto; }

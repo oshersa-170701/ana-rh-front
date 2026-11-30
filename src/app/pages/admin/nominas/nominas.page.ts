@@ -40,6 +40,9 @@ export class NominasPage implements OnInit {
   listaNominas: NominaResponse[] = [];
   cargando = true;
 
+  /** Empresa activa del panel (la nómina es por empresa). */
+  readonly empresaNombre = localStorage.getItem('admin_empresa_nombre') || '';
+
   constructor(private nominasService: NominasService, private modalCtrl: ModalController) { }
 
   ngOnInit() {

@@ -20,10 +20,10 @@
       <table class="custom-table">
         <thead>
           <tr>
-            <th>ID</th>
-            <th>Nombre Sucursal</th>
-            <th>Empresa (Tenant)</th>
+            <th>Sucursal</th>
+            <th>Empresa</th>
             <th>Dirección</th>
+            <th>Estatus</th>
             <th>Fecha Registro</th>
             <th class="text-center">Acciones</th>
           </tr>
@@ -32,8 +32,6 @@
           
           @for (sucursal of visibles; track sucursal.id) {
             <tr>
-              <td class="uuid-text">{{ (sucursal.id?.substring(0, 8) ?? '').toUpperCase() }}...</td>
-              
               <td class="font-bold">{{ sucursal.nombre }}</td>
               
               <td>
@@ -43,6 +41,12 @@
               </td>
               
               <td class="direccion-text">{{ sucursal.direccion || 'N/A' }}</td>
+
+              <td>
+                <span class="status-badge" [class.activo]="sucursal.activo !== false" [class.inactivo]="sucursal.activo === false">
+                  {{ sucursal.activo === false ? 'Inactiva' : 'Activa' }}
+                </span>
+              </td>
               
               <td class="fecha-text">{{ sucursal.created_at | date:'dd/MM/yyyy HH:mm' }}</td>
               
@@ -65,7 +69,7 @@
           } @empty {
             <tr>
               <td colspan="6" class="text-center no-data">
-                No se encontraron sucursales registradas.
+                {{ sucursales.length ? 'Ninguna sucursal coincide con el filtro.' : 'No se encontraron sucursales registradas.' }}
               </td>
             </tr>
           }
