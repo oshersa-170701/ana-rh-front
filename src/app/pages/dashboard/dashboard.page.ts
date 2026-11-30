@@ -74,7 +74,7 @@ import { AppHeaderComponent } from "src/app/components/app-header/app-header.com
         this.pageTitle = 'Gestión de Empresas';
       } else if (event.constructor.name === 'SucursalesPage') {
         this.pageTitle = 'Gestión de Sucursales';
-      } else if (event.constructor.name === 'EmpleadosPage') {
+      } else if (event.constructor.name === 'AccesosPage') {
         this.pageTitle = 'Gestión de Empleados';
       } else {
         this.pageTitle = 'Panel de Control Super Admin';

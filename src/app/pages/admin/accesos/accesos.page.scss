@@ -348,3 +348,72 @@ button {
   justify-content: flex-end;
   max-width: 420px;
 }
+
+// ── Gestión de empleados unificada ──
+.conteo {
+  margin-top: 6px !important;
+  font-weight: 700;
+  color: #1e40af !important;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+
+  .crece { flex: 1 1 420px; min-width: 0; }
+
+  .filtro-tipo {
+    height: 40px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0 10px;
+    background: #fff;
+    color: #0f172a;
+    font-family: inherit;
+    font-size: 0.92rem;
+  }
+}
+
+.lista li { align-items: center; }
+
+.avatar {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #e0e7ff;
+  color: #1e40af;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  img { width: 100%; height: 100%; object-fit: cover; }
+}
+
+.detalle .chips { justify-content: flex-start; max-width: none; margin-top: 4px; }
+
+.chip.tipo { margin-left: 6px; vertical-align: middle; }
+.chip.tipo-admin { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+.detalle strong .chip { font-size: 0.7rem; }
+
+.botones { align-items: center; justify-content: flex-end; }
+
+.icono {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+
+  &.peligro { color: #dc2626; border-color: #fecaca; }
+}

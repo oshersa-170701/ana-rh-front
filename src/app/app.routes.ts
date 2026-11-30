@@ -80,8 +80,8 @@ export const routes: Routes = [
       },
       {
         path: 'empleados',
-        loadComponent: () => import('./pages/admin/empleados/empleados.page').then(m => m.EmpleadosPage),
-        canActivate: [superadminGuard], // 👈 Solo entra el superadmin
+        loadComponent: () => import('./pages/admin/accesos/accesos.page').then(m => m.AccesosPage),
+        canActivate: [superadminGuard], // 👈 Superadmin: supervisores y administradores (pantalla unificada)
         data: { title: 'Gestión de Empleados', isHome: false }
       },
 

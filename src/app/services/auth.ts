@@ -78,8 +78,18 @@ export class AuthService {
         localStorage.setItem('admin_token', res.token);
         localStorage.setItem('admin_user', res.nombre_completo || user);
         localStorage.setItem('admin_user_id', res.id);
-        localStorage.setItem('admin_role', 'admin_sucursal');
         const alcances: AlcanceSupervisor[] = res.alcances ?? [];
+        if (res.rol === 'admin_empresa') {
+          // Administrador: empresas completas
+          localStorage.setItem('admin_role', 'admin_empresa');
+          const empresas = new Map<string, EmpresaBasica>();
+          for (const a of alcances) empresas.set(a.tenant_id, { id: a.tenant_id, nombre: a.empresa_nombre ?? '' });
+          localStorage.setItem('admin_empresas', JSON.stringify([...empresas.values()]));
+          const inicial = empresas.get(res.tenant_id) ?? [...empresas.values()][0];
+          if (inicial) this.setEmpresaActiva(inicial);
+          return;
+        }
+        localStorage.setItem('admin_role', 'admin_sucursal');
         localStorage.setItem('admin_alcances', JSON.stringify(alcances));
         localStorage.setItem('admin_sucursal_propia', res.sucursal_id ?? '');
         // Contexto inicial: su propia sucursal si la supervisa; si no, su primer alcance

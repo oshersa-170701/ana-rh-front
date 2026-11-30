@@ -78,7 +78,7 @@ async onLogin() {
         // 2. Si falla el Superadmin, se intenta con las credenciales de la tabla empleados
         this.authService.loginEmpleadoAdmin(this.user, this.password_hash).subscribe({
           next: () => {
-            this.showToast('¡Bienvenido, Supervisor!', 'success');
+            this.showToast(this.authService.esAdministrador() ? '¡Bienvenido, Administrador!' : '¡Bienvenido, Supervisor!', 'success');
             
             // ✨ REDIRECCIÓN AL ENTORNO CORRECTO:
             this.router.navigate(['/dashboard/home-supervisor']); 
