@@ -61,13 +61,21 @@
           </label>
           <label class="campo">
             <span>Usuario</span>
-            <input type="text" name="user" [(ngModel)]="form.user" maxlength="100" autocomplete="off" placeholder="ej. jperez">
+            <input type="text" name="user" [(ngModel)]="form.user" maxlength="100" autocomplete="off" placeholder="ej. jperez"
+              [disabled]="!puedeCambiarCredenciales">
           </label>
-          <label class="campo">
-            <span>{{ form.editandoId ? 'Nueva contraseña (opcional)' : 'Contraseña' }}</span>
-            <input type="password" name="password" [(ngModel)]="form.password" maxlength="72" autocomplete="new-password" placeholder="Mínimo 8 caracteres">
-          </label>
+          @if (puedeCambiarCredenciales) {
+            <label class="campo">
+              <span>{{ form.editandoId ? 'Nueva contraseña (opcional)' : 'Contraseña inicial' }}</span>
+              <input type="password" name="password" [(ngModel)]="form.password" maxlength="72" autocomplete="new-password" placeholder="Mínimo 8 caracteres">
+            </label>
+          }
         </div>
+        @if (!puedeCambiarCredenciales) {
+          <p class="nota">El usuario y la contraseña solo los cambia el superadmin.</p>
+        } @else if (!esSuperadmin) {
+          <p class="nota">Después de crearlo, el usuario y la contraseña solo los podrá cambiar el superadmin.</p>
+        }
 
         <fieldset class="alcances">
           <legend>{{ form.tipo === 'ADMINISTRADOR' ? 'Administra (empresas completas)' : 'Supervisa' }}</legend>

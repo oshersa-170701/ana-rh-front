@@ -208,6 +208,11 @@ export class AccesosPage implements OnInit {
     this.mostrarForm = true;
   }
 
+  /** Usuario y contraseña: el superadmin siempre; el administrador solo al dar un acceso nuevo. */
+  get puedeCambiarCredenciales(): boolean {
+    return this.esSuperadmin || !this.form.editandoId;
+  }
+
   cancelarForm() {
     this.mostrarForm = false;
   }
