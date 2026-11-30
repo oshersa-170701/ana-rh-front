@@ -84,10 +84,10 @@
       
       <div class="credentials-group">
         <ion-input fill="solid" label="Usuario de Ingreso" labelPlacement="floating" type="text"
-          formControlName="user" placeholder="N/A si es empleado normal"></ion-input>
+          formControlName="user" autocomplete="off" placeholder="N/A si es empleado normal"></ion-input>
 
         <ion-input fill="solid" label="Cambiar Contraseña (Opcional)" labelPlacement="floating" type="password"
-          formControlName="password_hash" placeholder="Escribe para modificar" class="ion-margin-top">
+          formControlName="password_hash" autocomplete="new-password" placeholder="Escribe para modificar" class="ion-margin-top">
           <ion-input-password-toggle slot="end"></ion-input-password-toggle>
         </ion-input>
         <ion-note class="info-note">Deja el campo vacío si no deseas modificar la contraseña actual.</ion-note>

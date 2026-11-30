@@ -17,6 +17,8 @@ import { Empresa, Empresas as EmpresasService } from 'src/app/services/empresas'
 import { Horario, HorariosService } from 'src/app/services/horarios';
 import { Sucursal, SucursalesService } from 'src/app/services/sucursales';
 import { fechaLocalISO } from 'src/app/services/asistencias';
+import { FiltroBusquedaComponent } from 'src/app/components/filtro-busqueda/filtro-busqueda.component';
+import { estaActivo, FiltroEstado, filtrarEmpleados } from 'src/app/utils/filtro-personas';
 
 function sumarDias(fecha: string, dias: number): string {
   const d = new Date(`${fecha}T12:00:00`);
@@ -29,12 +31,14 @@ function sumarDias(fecha: string, dias: number): string {
   templateUrl: './calendario.page.html',
   styleUrls: ['./calendario.page.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, IonContent, IonSpinner, AppHeaderComponent],
+  imports: [CommonModule, FormsModule, IonContent, IonSpinner, AppHeaderComponent, FiltroBusquedaComponent],
 })
 export class CalendarioPage implements OnInit {
   readonly tiposExcepcion = TIPOS_EXCEPCION;
   readonly hoy = fechaLocalISO();
   esSuperadmin = false;
+  /** Superadmin, administrador o supervisor de empresa: maneja días de toda la empresa. */
+  veTodaLaEmpresa = false;
 
   empresas: Empresa[] = [];
   sucursales: Sucursal[] = [];
@@ -46,7 +50,7 @@ export class CalendarioPage implements OnInit {
   empresaId = '';
   inhabiles: DiaInhabil[] = [];
   cargandoInhabiles = false;
-  nuevoInhabil = { fecha: '', nombre: '', tipo: 'CIERRE' as TipoInhabil, se_paga: true, sucursal_id: '', alcance: 'EMPRESA' as 'EMPRESA' | 'SUCURSAL' };
+  nuevoInhabil = { fecha: '', nombre: '', tipo: 'CIERRE' as TipoInhabil, se_paga: true, sucursal_id: '' };
   errorInhabil = '';
 
   // ── Excepciones ──
@@ -76,7 +80,8 @@ export class CalendarioPage implements OnInit {
   ) {}
 
   ngOnInit() {
-    this.esSuperadmin = this.authService.getUserRole() === 'superadmin';
+    this.esSuperadmin = this.authService.esSuperadmin();
+    this.veTodaLaEmpresa = this.authService.veTodaLaEmpresa();
     if (this.esSuperadmin) {
       this.empresasService.getEmpresas().subscribe({
         next: (e) => {
@@ -89,12 +94,34 @@ export class CalendarioPage implements OnInit {
       });
       this.sucursalesService.getSucursales().subscribe({ next: (s) => (this.sucursales = s) });
     } else {
+      // Empresa activa; quien ve toda la empresa elige entre sus sucursales
+      this.empresaId = this.authService.getTenantId() || '';
+      this.nuevoInhabil.sucursal_id = this.authService.getSucursalId() || '';
+      if (this.veTodaLaEmpresa && this.empresaId) {
+        this.empleadosService.getSucursalesByTenant(this.empresaId).subscribe({
+          next: (s) => (this.sucursales = s),
+        });
+      }
       this.cargarInhabiles();
     }
     this.empleadosService.getEmpleados().subscribe({
-      next: (e) => (this.empleados = e.filter((x) => !!x.estatus && !!x.sucursal_id)),
+      next: (e) => (this.empleados = e.filter((x) => !!x.sucursal_id)),
     });
     this.horariosService.listar().subscribe({ next: (h) => (this.horarios = h) });
+  }
+
+  busquedaEmpleado = '';
+  estadoEmpleado: FiltroEstado = 'activos';
+  readonly estaActivo = estaActivo;
+
+  /** Colaboradores del selector (búsqueda + activos/inactivos); conserva el elegido. */
+  get empleadosVisibles(): Empleado[] {
+    const deEmpresa = this.esSuperadmin && this.empresaId
+      ? this.empleados.filter((e) => e.tenant_id === this.empresaId)
+      : this.empleados;
+    const lista = filtrarEmpleados(deEmpresa, this.busquedaEmpleado, this.estadoEmpleado);
+    const elegido = this.empleados.find((e) => e.id === this.empleadoId);
+    return elegido && !lista.includes(elegido) ? [elegido, ...lista] : lista;
   }
 
   // ── Días inhábiles ────────────────────────────────────────
@@ -140,12 +167,13 @@ export class CalendarioPage implements OnInit {
         tipo: d.tipo,
         se_paga: d.se_paga,
         ...(this.esSuperadmin && { tenant_id: this.empresaId }),
-        ...(this.esSuperadmin && d.sucursal_id && { sucursal_id: d.sucursal_id }),
-        ...(!this.esSuperadmin && { alcance: d.alcance }),
+        ...(this.veTodaLaEmpresa && d.sucursal_id && { sucursal_id: d.sucursal_id }),
+        // Sin sucursal elegida = toda la empresa; el supervisor de sucursal siempre registra en la suya
+        ...(!this.esSuperadmin && { alcance: this.veTodaLaEmpresa && !d.sucursal_id ? 'EMPRESA' : 'SUCURSAL' }),
       })
       .subscribe({
         next: () => {
-          this.nuevoInhabil = { fecha: '', nombre: '', tipo: 'CIERRE', se_paga: true, sucursal_id: '', alcance: d.alcance };
+          this.nuevoInhabil = { fecha: '', nombre: '', tipo: 'CIERRE', se_paga: true, sucursal_id: d.sucursal_id };
           this.toast('Día inhábil registrado', 'success');
           this.cargarInhabiles();
         },
@@ -163,9 +191,9 @@ export class CalendarioPage implements OnInit {
     });
   }
 
-  /** La lista ya viene acotada a la empresa (y sucursal) del usuario. */
-  puedeBorrarInhabil(_d: DiaInhabil): boolean {
-    return true;
+  /** Los días de toda la empresa solo los quita quien ve toda la empresa. */
+  puedeBorrarInhabil(d: DiaInhabil): boolean {
+    return this.veTodaLaEmpresa || !!d.sucursal_id;
   }
 
   async eliminarInhabil(d: DiaInhabil) {

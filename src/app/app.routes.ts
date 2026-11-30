@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { staffGuard, superadminGuard, supervisorGuard } from './guards/auth-guard';
+import { gestionAccesosGuard, staffGuard, superadminGuard, supervisorGuard } from './guards/auth-guard';
 import { dashboardRedirectGuard } from './guards/dashboard-redirect.guard-guard';
 export const routes: Routes = [
   {
@@ -41,6 +41,12 @@ export const routes: Routes = [
         data: { title: 'Kioscos', isHome: false }
       },
       {
+        path: 'accesos',
+        loadComponent: () => import('./pages/admin/accesos/accesos.page').then((m) => m.AccesosPage),
+        canActivate: [gestionAccesosGuard], // 👈 Superadmin (administradores y supervisores) y administrador (sus supervisores)
+        data: { title: 'Accesos', isHome: false }
+      },
+      {
         path: 'calendario',
         loadComponent: () => import('./pages/admin/calendario/calendario.page').then(m => m.CalendarioPage),
         canActivate: [staffGuard], // 👈 Supervisor (su sucursal) y superadmin (toda la empresa)
@@ -74,8 +80,8 @@ export const routes: Routes = [
       },
       {
         path: 'empleados',
-        loadComponent: () => import('./pages/admin/empleados/empleados.page').then(m => m.EmpleadosPage),
-        canActivate: [superadminGuard], // 👈 Solo entra el superadmin
+        loadComponent: () => import('./pages/admin/accesos/accesos.page').then(m => m.AccesosPage),
+        canActivate: [superadminGuard], // 👈 Superadmin: supervisores y administradores (pantalla unificada)
         data: { title: 'Gestión de Empleados', isHome: false }
       },
 

@@ -9,8 +9,10 @@ import {
 import { AppHeaderComponent } from "src/app/components/app-header/app-header.component";
 import { Empleado, EmpleadosService } from 'src/app/services/empleados';
 import { AuthService } from 'src/app/services/auth';
+import { FiltroBusquedaComponent } from 'src/app/components/filtro-busqueda/filtro-busqueda.component';
+import { estaActivo, FiltroEstado, filtrarEmpleados } from 'src/app/utils/filtro-personas';
 import { addIcons } from 'ionicons';
-import { addOutline, createOutline, trashOutline, checkmarkCircleOutline, alertCircleOutline, timeOutline } from 'ionicons/icons';
+import { addOutline, createOutline, banOutline, refreshOutline, checkmarkCircleOutline, alertCircleOutline, timeOutline } from 'ionicons/icons';
 import { HistorialAsistenciasModalComponent } from 'src/app/components/modals/historial-asistencias-modal/historial-asistencias-modal.component';
 
 import { AddEmpleadoModalComponent } from 'src/app/components/add-empleado-modal/add-empleado-modal.component';
@@ -21,7 +23,7 @@ import { EditarEmpleadoSupervisorComponent } from 'src/app/components/modals/edi
   templateUrl: './empleados-supervisor.page.html',
   styleUrls: ['./empleados-supervisor.page.scss'],
   standalone: true,
-  imports: [ImagenSeguraPipe, 
+  imports: [ImagenSeguraPipe, FiltroBusquedaComponent, 
     IonToolbar, IonHeader, IonContent, IonAvatar, IonBadge, IonFab, IonFabButton,
     IonIcon, IonButton, CommonModule, FormsModule, AppHeaderComponent
   ],
@@ -30,6 +32,23 @@ import { EditarEmpleadoSupervisorComponent } from 'src/app/components/modals/edi
 export class EmpleadosSupervisorPage implements OnInit {
 
   empleadosSucursal: Empleado[] = [];
+  busqueda = '';
+  estado: FiltroEstado = 'activos';
+  readonly estaActivo = estaActivo;
+
+  /** "Empresa · Sucursal" activas (o "todas las sucursales"). */
+  get contexto(): string {
+    return [this.authService.getEmpresaNombre(), this.authService.getSucursalNombre()].filter(Boolean).join(' · ');
+  }
+
+  /** Columna de sucursal solo cuando se ven todas las sucursales. */
+  get mostrarSucursal(): boolean {
+    return !this.authService.getSucursalId();
+  }
+
+  get visibles(): Empleado[] {
+    return filtrarEmpleados(this.empleadosSucursal, this.busqueda, this.estado);
+  }
   usuarioLogueado: string = ''; 
   usuarioLogueadoId: string = ''; 
   loading = true;
@@ -41,7 +60,7 @@ export class EmpleadosSupervisorPage implements OnInit {
     private alertCtrl: AlertController,
     private toastCtrl: ToastController
   ) {
-    addIcons({ addOutline, createOutline, trashOutline, checkmarkCircleOutline, alertCircleOutline, timeOutline });
+    addIcons({ addOutline, createOutline, banOutline, refreshOutline, checkmarkCircleOutline, alertCircleOutline, timeOutline });
   }
 
   ngOnInit() {
@@ -59,7 +78,8 @@ export class EmpleadosSupervisorPage implements OnInit {
       next: (data) => {
         // Filtramos para renderizar únicamente el personal de esta sede
         this.empleadosSucursal = data.filter(emp => 
-          emp.sucursal_id === miSucursal && emp.tenant_id === miEmpresa
+          // Empresa y sucursal activas (sucursal vacía = todas, para quien ve toda la empresa)
+          emp.tenant_id === miEmpresa && (!miSucursal || emp.sucursal_id === miSucursal)
         );
         this.loading = false;
       },
@@ -108,32 +128,30 @@ export class EmpleadosSupervisorPage implements OnInit {
     }
   }
 
-  // 🗑️ MÉTODO DE ELIMINACIÓN SEGURO CON PURGA DE FOTO EN EL DISCO DURO
-  async confirmarEliminacion(empleado: Empleado) {
+  /** Nunca se borra: se inactiva (no checa) o se reactiva; su historial se conserva. */
+  async cambiarEstatus(empleado: Empleado) {
+    const activar = !estaActivo(empleado.estatus);
     const alert = await this.alertCtrl.create({
-      header: 'Eliminar Colaborador',
-      message: `¿Estás seguro de que deseas eliminar a ${empleado.nombre_completo}?" Esta acción eliminará permanentemente su registro y su foto de perfil del servidor.`,
+      header: activar ? 'Reactivar colaborador' : 'Inactivar colaborador',
+      message: activar
+        ? `${empleado.nombre_completo} volverá a estar activo y podrá checar.`
+        : `${empleado.nombre_completo} quedará inactivo y ya no podrá checar. Su historial se conserva y puedes reactivarlo cuando quieras.`,
       mode: 'ios',
       buttons: [
-        { 
-          text: 'Cancelar', 
-          role: 'cancel' 
-        },
+        { text: 'Cancelar', role: 'cancel' },
         {
-          text: 'Eliminar',
-          role: 'destructive',
+          text: activar ? 'Reactivar' : 'Inactivar',
+          role: activar ? 'confirm' : 'destructive',
           handler: () => {
             if (!empleado.id) return;
-
-            this.empleadosService.deleteEmpleado(empleado.id).subscribe({
+            this.empleadosService.cambiarEstatus(empleado.id, activar).subscribe({
               next: () => {
-                // Notificamos el éxito y refrescamos la grilla reactiva inmediatamente
-                this.mostrarToast('Empleado y archivos eliminados correctamente', 'success', 'checkmark-circle-outline');
+                this.mostrarToast(activar ? 'Colaborador reactivado' : 'Colaborador inactivado', 'success', 'checkmark-circle-outline');
                 this.cargarPersonalLocal();
               },
               error: (err) => {
-                console.error('Error al remover el registro:', err);
-                this.mostrarToast('Error al eliminar el registro del servidor', 'danger', 'alert-circle-outline');
+                console.error('Error al cambiar el estatus:', err);
+                this.mostrarToast('No se pudo cambiar el estatus', 'danger', 'alert-circle-outline');
               }
             });
           }

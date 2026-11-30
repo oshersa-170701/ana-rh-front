@@ -2,6 +2,8 @@ import { ImagenSeguraPipe } from 'src/app/pipes/imagen-segura.pipe';
 import { urlArchivo } from 'src/app/pipes/archivo-url.pipe';
 import { Color } from './../../../../../node_modules/jspdf-autotable/dist/index.d';
 import { Component, Input, OnInit } from '@angular/core';
+import { FiltroBusquedaComponent } from 'src/app/components/filtro-busqueda/filtro-busqueda.component';
+import { filtrarLista } from 'src/app/utils/filtro-personas';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { 
@@ -25,7 +27,7 @@ import { documentAttachOutline, arrowBackOutline, shieldCheckmarkOutline, cashOu
   templateUrl: './ver-nomina-modal.component.html',
   styleUrls: ['./ver-nomina-modal.component.scss'],
   standalone: true,
-  imports: [ImagenSeguraPipe, IonButtons, IonIcon, 
+  imports: [FiltroBusquedaComponent, ImagenSeguraPipe, IonButtons, IonIcon, 
     IonHeader, 
     IonToolbar, 
     IonTitle, 
@@ -42,6 +44,15 @@ export class VerNominaModalComponent implements OnInit {
   @Input() nominaId!: string;
 
   nomina: NominaResponse | null = null;
+  busqueda = '';
+
+  /** Renglones del desglose filtrados por nombre, CURP o puesto. */
+  get detallesVisibles() {
+    return filtrarLista(this.nomina?.detalles ?? [], this.busqueda, 'todos', {
+      activo: () => true,
+      campos: (d) => [d.empleado?.nombre_completo, d.empleado?.curp, d.empleado?.puesto],
+    });
+  }
   cargando = true;
   procesandoEstatus = false; 
 

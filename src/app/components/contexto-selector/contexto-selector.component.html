@@ -1,0 +1,27 @@
+<div class="contexto">
+  <label class="campo">
+    <span>Empresa</span>
+    @if (eligeEmpresa) {
+      <select [(ngModel)]="empresaId" (change)="cambiarEmpresa()" aria-label="Empresa activa">
+        @for (e of empresas; track e.id) { <option [value]="e.id">{{ e.nombre }}</option> }
+      </select>
+    } @else {
+      <strong>{{ empresaNombre || '—' }}</strong>
+    }
+  </label>
+
+  <label class="campo">
+    <span>Sucursal</span>
+    @if (eligeSucursal) {
+      <select [(ngModel)]="sucursalId" (change)="cambiarSucursal()" aria-label="Sucursal activa">
+        @if (todaLaEmpresa) { <option value="">Todas las sucursales</option> }
+        @for (s of sucursales; track s.id) { <option [value]="s.id">{{ s.nombre }}</option> }
+      </select>
+    } @else {
+      <strong>{{ sucursalNombre || '—' }}</strong>
+    }
+  </label>
+</div>
+@if (eligeEmpresa || eligeSucursal) {
+  <p class="nota">Las pantallas de personal, asistencias, horarios, calendario y nómina trabajan sobre esta selección.</p>
+}

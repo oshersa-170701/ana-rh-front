@@ -1,4 +1,6 @@
 import { Component, OnInit } from '@angular/core';
+import { FiltroBusquedaComponent } from 'src/app/components/filtro-busqueda/filtro-busqueda.component';
+import { estaActivo, FiltroEstado, filtrarEmpleados } from 'src/app/utils/filtro-personas';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -10,7 +12,7 @@ import {
   ToastController,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { addOutline, createOutline, trashOutline } from 'ionicons/icons';
+import { addOutline, createOutline, banOutline, refreshOutline } from 'ionicons/icons';
 import { forkJoin } from 'rxjs';
 
 import { AppHeaderComponent } from 'src/app/components/app-header/app-header.component';
@@ -27,12 +29,20 @@ import { fechaLocalISO } from 'src/app/services/asistencias';
   templateUrl: './horarios.page.html',
   styleUrls: ['./horarios.page.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, IonContent, IonIcon, IonSpinner, AppHeaderComponent],
+  imports: [FiltroBusquedaComponent, CommonModule, FormsModule, IonContent, IonIcon, IonSpinner, AppHeaderComponent],
 })
 export class HorariosPage implements OnInit {
   readonly dias = DIAS_SEMANA;
 
   esSuperadmin = false;
+  /** Filtro de turnos (activos / inactivos / todos). */
+  estadoHorarios: FiltroEstado = 'activos';
+  /** Búsqueda y filtro del personal en la tabla de asignación. */
+  busqueda = '';
+  estadoPersonal: FiltroEstado = 'activos';
+  readonly estaActivo = estaActivo;
+  /** Administrador o supervisor de empresa: elige sucursal y ve la columna de sucursal. */
+  veTodaLaEmpresa = false;
   cargando = true;
 
   empresas: Empresa[] = [];
@@ -55,14 +65,22 @@ export class HorariosPage implements OnInit {
     private alertCtrl: AlertController,
     private toastCtrl: ToastController,
   ) {
-    addIcons({ addOutline, createOutline, trashOutline });
+    addIcons({ addOutline, createOutline, banOutline, refreshOutline });
   }
 
   ngOnInit() {
-    this.esSuperadmin = this.authService.getUserRole() === 'superadmin';
+    this.esSuperadmin = this.authService.esSuperadmin();
+    this.veTodaLaEmpresa = this.authService.veTodaLaEmpresa();
     if (this.esSuperadmin) {
       this.empresasService.getEmpresas().subscribe({ next: (e) => (this.empresas = e) });
       this.sucursalesService.getSucursales().subscribe({ next: (s) => (this.sucursales = s) });
+    } else if (this.veTodaLaEmpresa) {
+      // Empresa y sucursal activas del panel (sucursal vacía = todas)
+      this.empresaId = this.authService.getTenantId() || '';
+      this.sucursalId = this.authService.getSucursalId() || '';
+      if (this.empresaId) {
+        this.empleadosService.getSucursalesByTenant(this.empresaId).subscribe({ next: (s) => (this.sucursales = s) });
+      }
     }
     this.cargar();
   }
@@ -71,17 +89,25 @@ export class HorariosPage implements OnInit {
     return this.empresaId ? this.sucursales.filter((s) => s.tenant_id === this.empresaId) : this.sucursales;
   }
 
-  /** Empleados activos del alcance visible (el backend ya limita al supervisor). */
+  /** Empleados del alcance visible, con búsqueda y filtro de inactivos. */
   get empleadosVisibles(): Empleado[] {
-    return this.empleados.filter(
+    const delAlcance = this.empleados.filter(
       (e) =>
         (!this.empresaId || e.tenant_id === this.empresaId) &&
         (!this.sucursalId || e.sucursal_id === this.sucursalId),
     );
+    return filtrarEmpleados(delAlcance, this.busqueda, this.estadoPersonal);
   }
 
-  horariosDeSucursal(sucursalId: string): Horario[] {
-    return this.horarios.filter((h) => h.sucursal_id === sucursalId);
+  get horariosVisibles(): Horario[] {
+    return this.horarios.filter((h) =>
+      this.estadoHorarios === 'todos' ? true : this.estadoHorarios === 'activos' ? h.activo !== false : h.activo === false,
+    );
+  }
+
+  /** Solo horarios activos de la sucursal (más el que ya tenga asignado). */
+  horariosDeSucursal(sucursalId: string, actual?: string | null): Horario[] {
+    return this.horarios.filter((h) => h.sucursal_id === sucursalId && (h.activo !== false || h.id === actual));
   }
 
   cambioEmpresa() {
@@ -99,7 +125,7 @@ export class HorariosPage implements OnInit {
     }).subscribe({
       next: ({ horarios, empleados }) => {
         this.horarios = horarios;
-        this.empleados = empleados.filter((e) => !!e.estatus && !!e.sucursal_id);
+        this.empleados = empleados.filter((e) => !!e.sucursal_id);
         this.cargando = false;
       },
       error: () => {
@@ -118,7 +144,7 @@ export class HorariosPage implements OnInit {
       component: HorarioFormModalComponent,
       componentProps: {
         horario,
-        sucursales: this.esSuperadmin ? this.sucursalesFiltradas : [],
+        sucursales: this.veTodaLaEmpresa ? this.sucursalesFiltradas : [],
         sucursalId: this.sucursalId,
       },
     });
@@ -130,26 +156,30 @@ export class HorariosPage implements OnInit {
     }
   }
 
-  async confirmarEliminar(horario: Horario) {
+  /** Nunca se borra: el turno se inactiva (si nadie lo tiene asignado) o se reactiva. */
+  async cambiarEstado(horario: Horario) {
+    const activar = horario.activo === false;
     const asignados = horario.empleados_asignados ?? 0;
     const alerta = await this.alertCtrl.create({
-      header: 'Eliminar horario',
-      message: asignados
-        ? `"${horario.nombre}" está asignado a ${asignados} empleado(s); quedarán sin horario. ¿Continuar?`
-        : `¿Eliminar "${horario.nombre}"?`,
+      header: activar ? 'Reactivar horario' : 'Inactivar horario',
+      message: activar
+        ? `"${horario.nombre}" volverá a estar disponible para asignar.`
+        : asignados
+          ? `"${horario.nombre}" está asignado a ${asignados} colaborador(es). Asígnales otro horario antes de inactivarlo.`
+          : `"${horario.nombre}" dejará de ofrecerse para asignar. El historial de quien lo tuvo se conserva.`,
       buttons: [
         { text: 'Cancelar', role: 'cancel' },
         {
-          text: 'Eliminar',
-          role: 'destructive',
-          cssClass: 'alert-button-cancel-red',
+          text: activar ? 'Reactivar' : 'Inactivar',
+          role: activar ? 'confirm' : 'destructive',
+          cssClass: activar ? '' : 'alert-button-cancel-red',
           handler: () => {
-            this.horariosService.eliminar(horario.id).subscribe({
+            this.horariosService.cambiarEstado(horario.id, activar).subscribe({
               next: () => {
-                this.toast('Horario eliminado', 'success');
+                this.toast(activar ? 'Horario reactivado' : 'Horario inactivado', 'success');
                 this.cargar();
               },
-              error: (err) => this.toast(err?.error?.message || 'No se pudo eliminar', 'danger'),
+              error: (err) => this.toast(err?.error?.message || 'No se pudo cambiar el estado', 'danger'),
             });
           },
         },

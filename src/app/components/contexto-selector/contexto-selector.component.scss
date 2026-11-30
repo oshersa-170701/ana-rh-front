@@ -1,0 +1,62 @@
+:host {
+  display: block;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 0 8px;
+}
+
+.contexto {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 220px;
+  min-width: 0;
+
+  span {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  strong {
+    color: #0f172a;
+    font-size: 1rem;
+    line-height: 40px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  select {
+    height: 40px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0 10px;
+    background: #fff;
+    color: #0f172a;
+    font-family: inherit;
+    font-size: 0.95rem;
+    width: 100%;
+
+    &:focus {
+      outline: none;
+      border-color: #1e40af;
+    }
+  }
+}
+
+.nota {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  color: #64748b;
+}

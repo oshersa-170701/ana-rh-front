@@ -9,6 +9,7 @@ export interface Sucursal {
   tenant_id: string;
   nombre: string;
   direccion?: string;
+  activo?: boolean;
   created_at?: Date;
   empresa?: {
     id: string;
@@ -40,7 +41,8 @@ export class SucursalesService {
     return this.http.patch<Sucursal>(`${this.apiUrl}/${id}`, sucursal);
   }
 
-  deleteSucursal(id: string): Observable<any> {
-    return this.http.delete<any>(`${this.apiUrl}/${id}`);
+  /** Activa o inactiva la sucursal (nunca se borra). */
+  cambiarEstado(id: string, activo: boolean): Observable<Sucursal> {
+    return this.http.patch<Sucursal>(`${this.apiUrl}/${id}/estado`, { activo });
   }
 }

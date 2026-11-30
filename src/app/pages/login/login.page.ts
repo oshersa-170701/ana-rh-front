@@ -64,6 +64,11 @@ async onLogin() {
     // 1. Intentamos loguear primero como Superadmin global
     this.authService.loginSuperadmin(this.user, this.password_hash).subscribe({
       next: () => {
+        if (this.authService.esAdministrador()) {
+          this.showToast('¡Bienvenido, Administrador!', 'success');
+          this.router.navigate(['/dashboard/home-supervisor']);
+          return;
+        }
         this.showToast('¡Bienvenido Superadmin!', 'success');
         this.router.navigate(['/dashboard']); // Va a la raíz del dashboard (home-admin)
       },
@@ -73,7 +78,7 @@ async onLogin() {
         // 2. Si falla el Superadmin, se intenta con las credenciales de la tabla empleados
         this.authService.loginEmpleadoAdmin(this.user, this.password_hash).subscribe({
           next: () => {
-            this.showToast('¡Bienvenido, Supervisor!', 'success');
+            this.showToast(this.authService.esAdministrador() ? '¡Bienvenido, Administrador!' : '¡Bienvenido, Supervisor!', 'success');
             
             // ✨ REDIRECCIÓN AL ENTORNO CORRECTO:
             this.router.navigate(['/dashboard/home-supervisor']); 

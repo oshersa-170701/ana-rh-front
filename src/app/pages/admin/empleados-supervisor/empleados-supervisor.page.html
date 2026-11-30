@@ -1,4 +1,4 @@
-<app-header titulo="Personal de Sucursal" [esHome]="false"></app-header>
+<app-header titulo="Mi personal" [esHome]="false"></app-header>
 
 <ion-content class="ion-padding supervisor-content">
   
@@ -8,7 +8,7 @@
     <div class="info-header">
       <div class="titulos">
         <h2>Lista de Colaboradores</h2>
-        <p>Total de empleados en esta sede: {{ empleadosSucursal.length }}</p>
+        <p>{{ contexto }} · {{ empleadosSucursal.length }} colaborador(es)</p>
       </div>
       <!-- Forzamos el botón ejecutivo aquí arriba en el espacio corporativo -->
       <ion-button class="btn-principal" (click)="abrirModalAgregar()">
@@ -16,6 +16,8 @@
         Agregar Empleado
       </ion-button>
     </div>
+
+    <app-filtro-busqueda class="filtro" [(texto)]="busqueda" [(estado)]="estado" [total]="visibles.length" />
 
     <div class="table-responsive">
       <div class="empleados-tabla">
@@ -25,26 +27,32 @@
           <div class="col-nombre">NOMBRE COMPLETO</div>
           <div class="col-puesto">PUESTO / CARGO</div>
           <div class="col-curp">CURP</div>
+          @if (mostrarSucursal) { <div class="col-sucursal">SUCURSAL</div> }
           <div class="col-estatus">ESTATUS</div>
           <div class="col-acciones">ACCIONES</div>
         </div>
 
-        @for (empleado of empleadosSucursal; track empleado.id) {
+        @for (empleado of visibles; track empleado.id) {
           <div class="tabla-row">
             
             <div class="col-foto">
-              <ion-avatar class="tabla-avatar">
-                <img [src]="empleado.foto_perfil_url ? (empleado.foto_perfil_url | imagenSegura | async) : 'assets/placeholder-user.png'" alt="Avatar" />
-              </ion-avatar>
+              @if (empleado.foto_perfil_url) {
+                <ion-avatar class="tabla-avatar">
+                  <img [src]="empleado.foto_perfil_url | imagenSegura | async" alt="" (error)="empleado.foto_perfil_url = ''" />
+                </ion-avatar>
+              } @else {
+                <div class="avatar-inicial">{{ (empleado.nombre_completo || '?').substring(0, 1).toUpperCase() }}</div>
+              }
             </div>
 
             <div class="col-nombre name-text">{{ empleado.nombre_completo }}</div>
             <div class="col-puesto puesto-text">{{ empleado.puesto }}</div>
             <div class="col-curp curp-text">{{ empleado.curp }}</div>
+            @if (mostrarSucursal) { <div class="col-sucursal">{{ empleado.sucursal?.nombre || '—' }}</div> }
             
             <div class="col-estatus">
-              <span class="status-badge" [ngClass]="empleado.estatus ? 'activo' : 'inactivo'">
-                {{ empleado.estatus ? 'Activo' : 'Inactivo' }}
+              <span class="status-badge" [ngClass]="estaActivo(empleado.estatus) ? 'activo' : 'inactivo'">
+                {{ estaActivo(empleado.estatus) ? 'Activo' : 'Inactivo' }}
               </span>
             </div>
             
@@ -57,9 +65,15 @@
                   <ion-icon slot="icon-only" name="create-outline"></ion-icon>
                 </ion-button>
                 
-                <ion-button fill="clear" class="btn-eliminar" (click)="confirmarEliminacion(empleado)">
-                  <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
-                </ion-button>
+                @if (estaActivo(empleado.estatus)) {
+                  <ion-button fill="clear" class="btn-eliminar" title="Inactivar" (click)="cambiarEstatus(empleado)">
+                    <ion-icon slot="icon-only" name="ban-outline"></ion-icon>
+                  </ion-button>
+                } @else {
+                  <ion-button fill="clear" title="Reactivar" color="success" (click)="cambiarEstatus(empleado)">
+                    <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+                  </ion-button>
+                }
               } @else {
                 <span class="self-badge">Tú</span>
               }
@@ -67,7 +81,7 @@
           </div>
         } @empty {
           <div class="empty-state">
-            <p>No hay empleados registrados en esta sucursal.</p>
+            <p>{{ empleadosSucursal.length ? 'Ningún colaborador coincide con la búsqueda.' : 'No hay empleados registrados en esta sucursal.' }}</p>
           </div>
         }
 

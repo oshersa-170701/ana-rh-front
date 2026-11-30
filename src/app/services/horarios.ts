@@ -18,6 +18,7 @@ export interface Horario {
   tolerancia_min: number;
   anticipacion_min: number;
   empleados_asignados?: number;
+  activo?: boolean;
   sucursal?: { id: string; nombre: string };
   empresa?: { id: string; nombre: string };
 }
@@ -66,8 +67,9 @@ export class HorariosService {
     return this.http.patch<Horario>(`${this.apiUrl}/${id}`, payload);
   }
 
-  eliminar(id: string): Observable<unknown> {
-    return this.http.delete(`${this.apiUrl}/${id}`);
+  /** Activa o inactiva el horario (nunca se borra). */
+  cambiarEstado(id: string, activo: boolean): Observable<Horario> {
+    return this.http.patch<Horario>(`${this.apiUrl}/${id}/estado`, { activo });
   }
 
   /** horarioId = null quita el horario del empleado. */

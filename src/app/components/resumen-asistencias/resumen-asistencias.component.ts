@@ -5,6 +5,8 @@ import { IonButton, IonIcon } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { createOutline, documentTextOutline } from 'ionicons/icons';
 import { DiaAsistencia, EstadoDia, ResumenAsistencias } from 'src/app/services/asistencias';
+import { FiltroBusquedaComponent } from 'src/app/components/filtro-busqueda/filtro-busqueda.component';
+import { FiltroEstado, filtrarLista } from 'src/app/utils/filtro-personas';
 
 const ESTADOS: Record<EstadoDia, { texto: string; clase: string }> = {
   COMPLETO: { texto: 'Completo', clase: 'estado-ok' },
@@ -29,7 +31,7 @@ const ESTADOS: Record<EstadoDia, { texto: string; clase: string }> = {
   templateUrl: './resumen-asistencias.component.html',
   styleUrls: ['./resumen-asistencias.component.scss'],
   standalone: true,
-  imports: [ImagenSeguraPipe, CommonModule, IonButton, IonIcon],
+  imports: [FiltroBusquedaComponent, ImagenSeguraPipe, CommonModule, IonButton, IonIcon],
 })
 export class ResumenAsistenciasComponent {
   @Input() resumen: ResumenAsistencias | null = null;
@@ -52,8 +54,17 @@ export class ResumenAsistenciasComponent {
     addIcons({ documentTextOutline, createOutline });
   }
 
+  busqueda = '';
+  /** Por defecto se ven todos: un inactivo con registros en el rango también cuenta. */
+  estadoPersonal: FiltroEstado = 'todos';
+
   get dias(): DiaAsistencia[] {
-    return this.resumen?.dias ?? [];
+    const todos = this.resumen?.dias ?? [];
+    if (!this.mostrarEmpleado) return todos;
+    return filtrarLista(todos, this.busqueda, this.estadoPersonal, {
+      activo: (d) => d.empleado.estatus !== false,
+      campos: (d) => [d.empleado.nombre_completo, d.empleado.puesto, d.empleado.sucursal_nombre],
+    });
   }
 
   /** Etiqueta del calendario para días especiales trabajados o ajustados. */

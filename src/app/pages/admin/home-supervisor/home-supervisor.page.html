@@ -1,4 +1,4 @@
-<app-header titulo="Panel Supervisor" [esHome]="true"></app-header>
+<app-header [titulo]="esAdministrador ? 'Panel Administrador' : 'Panel Supervisor'" [esHome]="true"></app-header>
 
 <ion-content class="ion-padding supervisor-bg">
 
@@ -9,6 +9,8 @@
       <ion-badge class="badge-custom">{{ puestoSupervisor }}</ion-badge>
     </div>
   </div>
+
+  <app-contexto-selector></app-contexto-selector>
 
   <ion-grid style="margin-top: 16px;">
     <ion-row>
@@ -22,7 +24,7 @@
             <ion-card-title>Mi Personal</ion-card-title>
           </ion-card-header>
           <ion-card-content>
-            Visualiza y administra la lista completa de los empleados dados de alta en tu sucursal.
+            Visualiza y administra a los empleados de la empresa y sucursal seleccionadas.
           </ion-card-content>
         </ion-card>
       </ion-col>
@@ -49,7 +51,7 @@
             <ion-card-title>Horarios</ion-card-title>
           </ion-card-header>
           <ion-card-content>
-            Define los turnos de tu sucursal y asígnalos a tu personal; el kiosco habilita los botones según su horario.
+            Define los turnos de cada sucursal y asígnalos a tu personal; el kiosco habilita los botones según su horario.
           </ion-card-content>
         </ion-card>
       </ion-col>
@@ -63,7 +65,7 @@
             <ion-card-title>Calendario laboral</ion-card-title>
           </ion-card-header>
           <ion-card-content>
-            Días inhábiles de tu sucursal y excepciones: descansos, reposiciones, turnos especiales y días extra.
+            Días inhábiles y excepciones: descansos, reposiciones, turnos especiales y días extra.
           </ion-card-content>
         </ion-card>
       </ion-col>
@@ -77,10 +79,26 @@
             <ion-card-title>Bitácora de Nóminas</ion-card-title>
           </ion-card-header>
           <ion-card-content>
-            Consulta el historial de períodos de nómina generados para tu sucursal, con detalles de estatus y fechas.
+            Consulta el historial de períodos de nómina generados para la empresa, con detalles de estatus y fechas.
           </ion-card-content>
         </ion-card>
       </ion-col>
+
+      @if (esAdministrador) {
+        <ion-col size="12" size-md="6">
+          <ion-card button routerLink="/dashboard/accesos" class="menu-card">
+            <ion-card-header>
+              <div class="badge-icon icon-ocean">
+                <ion-icon name="key-outline"></ion-icon>
+              </div>
+              <ion-card-title>Supervisores</ion-card-title>
+            </ion-card-header>
+            <ion-card-content>
+              Da acceso a tus supervisores, elige si ven solo su sucursal o toda la empresa, y quítales el acceso cuando haga falta.
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+      }
 
     </ion-row>
   </ion-grid>

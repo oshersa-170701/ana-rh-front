@@ -1,0 +1,198 @@
+<app-header [titulo]="titulo" [esHome]="false"></app-header>
+
+<ion-content [fullscreen]="true" class="custom-bg">
+
+  <div class="panel-container">
+    <div class="panel-header">
+      <div>
+        <h2>{{ esSuperadmin ? 'Supervisores y administradores' : 'Supervisores' }}</h2>
+        <p>
+          @if (esSuperadmin) {
+            Colaboradores con acceso al panel. El <b>administrador</b> maneja empresas completas y da de alta a sus
+            supervisores; el <b>supervisor</b> ve las empresas o sucursales que le asignes.
+          } @else {
+            Colaboradores que pueden entrar al panel. Ven asistencias, horarios, calendario, personal y nómina de las
+            empresas o sucursales que les asignes.
+          }
+        </p>
+        <p class="conteo">
+          {{ totalTipo('SUPERVISOR') }} supervisor(es){{ esSuperadmin ? ' · ' + totalTipo('ADMINISTRADOR') + ' administrador(es)' : '' }}
+        </p>
+      </div>
+      @if (!mostrarForm) {
+        <div class="botones">
+          @if (esSuperadmin) {
+            <button type="button" class="btn-secundario" (click)="registrarEmpleado()">Registrar empleado</button>
+          }
+          <button type="button" class="btn-primario" (click)="nuevoAcceso()">Dar acceso</button>
+        </div>
+      }
+    </div>
+
+    @if (mostrarForm) {
+      <form class="formulario" (ngSubmit)="guardar()">
+        <h3>{{ form.editandoId ? 'Editar acceso' : 'Dar acceso al panel' }}</h3>
+
+        @if (!form.editandoId) {
+          <app-filtro-busqueda [(texto)]="busquedaCandidato" [mostrarEstado]="false"
+            placeholder="Buscar colaborador por nombre, CURP o puesto" [total]="candidatos.length" />
+        }
+
+        <div class="fila">
+          <label class="campo ancho">
+            <span>Colaborador</span>
+            <select name="empleado" [(ngModel)]="form.empleadoId" (ngModelChange)="elegirColaborador()" [disabled]="!!form.editandoId">
+              <option value="">Elige al colaborador…</option>
+              @if (form.editandoId) {
+                @for (c of cuentas; track c.id) {
+                  @if (c.id === form.editandoId) { <option [value]="c.id">{{ c.nombre_completo }}</option> }
+                }
+              } @else {
+                @for (e of candidatos; track e.id) { <option [value]="e.id">{{ etiquetaEmpleado(e) }}</option> }
+              }
+            </select>
+          </label>
+          <label class="campo">
+            <span>Tipo</span>
+            <select name="tipo" [(ngModel)]="form.tipo" (ngModelChange)="cambiarTipo()" [disabled]="!esSuperadmin">
+              <option value="SUPERVISOR">Supervisor</option>
+              @if (esSuperadmin) { <option value="ADMINISTRADOR">Administrador</option> }
+            </select>
+          </label>
+          <label class="campo">
+            <span>Usuario</span>
+            <input type="text" name="user" [(ngModel)]="form.user" maxlength="100" autocomplete="off" placeholder="ej. jperez"
+              [disabled]="!puedeCambiarCredenciales">
+          </label>
+          @if (puedeCambiarCredenciales) {
+            <label class="campo">
+              <span>{{ form.editandoId ? 'Nueva contraseña (opcional)' : 'Contraseña inicial' }}</span>
+              <input type="password" name="password" [(ngModel)]="form.password" maxlength="72" autocomplete="new-password" placeholder="Mínimo 8 caracteres">
+            </label>
+          }
+        </div>
+        @if (!puedeCambiarCredenciales) {
+          <p class="nota">El usuario y la contraseña solo los cambia el superadmin.</p>
+        } @else if (!esSuperadmin) {
+          <p class="nota">Después de crearlo, el usuario y la contraseña solo los podrá cambiar el superadmin.</p>
+        }
+
+        <fieldset class="alcances">
+          <legend>{{ form.tipo === 'ADMINISTRADOR' ? 'Administra (empresas completas)' : 'Supervisa' }}</legend>
+          @for (fila of form.alcances; track $index; let i = $index) {
+            <div class="fila-alcance">
+              <select [name]="'emp-' + i" [(ngModel)]="fila.tenant_id" (ngModelChange)="cambiarEmpresaFila(fila)" aria-label="Empresa">
+                <option value="" disabled>Empresa…</option>
+                @for (e of empresas; track e.id) { <option [value]="e.id">{{ e.nombre }}</option> }
+              </select>
+              @if (form.tipo === 'SUPERVISOR') {
+                <select [name]="'suc-' + i" [(ngModel)]="fila.sucursal_id" aria-label="Sucursal">
+                  <option value="">Toda la empresa</option>
+                  @for (s of sucursalesPorEmpresa[fila.tenant_id] ?? []; track s.id) { <option [value]="s.id">{{ s.nombre }}</option> }
+                </select>
+              }
+              <button type="button" class="btn-secundario btn-chico" (click)="quitarFila(i)" title="Quitar este renglón">Quitar</button>
+            </div>
+          } @empty {
+            <p class="nota">Elige al colaborador o agrega una empresa{{ form.tipo === 'SUPERVISOR' ? ' o sucursal' : '' }}.</p>
+          }
+          <button type="button" class="btn-secundario btn-chico agregar" (click)="agregarAlcance()">
+            + Agregar empresa{{ form.tipo === 'SUPERVISOR' ? ' o sucursal' : '' }}
+          </button>
+          @if (alcancesAjenos) {
+            <p class="nota">También tiene {{ alcancesAjenos }} empresa(s)/sucursal(es) que tú no administras; esas no se modifican.</p>
+          }
+        </fieldset>
+        @if (!esSuperadmin && !form.editandoId) {
+          <p class="nota">La lista de colaboradores muestra el personal de la empresa activa de tu panel.</p>
+        }
+        @if (error) { <div class="aviso-error">{{ error }}</div> }
+        <div class="acciones">
+          <button type="button" class="btn-secundario" (click)="cancelarForm()">Cancelar</button>
+          <button type="submit" class="btn-primario" [disabled]="guardando">{{ guardando ? 'Guardando…' : 'Guardar' }}</button>
+        </div>
+      </form>
+    }
+
+    <div class="filtros">
+      <app-filtro-busqueda class="crece" [(texto)]="busqueda" [(estado)]="estado"
+        placeholder="Buscar por nombre, usuario, CURP, empresa o sucursal"
+        [etiquetas]="{ activos: 'Con acceso', inactivos: 'Suspendidos / inactivos' }" [total]="visibles.length" />
+      @if (esSuperadmin) {
+        <select class="filtro-tipo" [(ngModel)]="filtroTipo" aria-label="Tipo de acceso">
+          <option value="todos">Todos los tipos</option>
+          <option value="SUPERVISOR">Supervisores</option>
+          <option value="ADMINISTRADOR">Administradores</option>
+        </select>
+      }
+    </div>
+
+    @if (cargando) {
+      <div class="cargando"><ion-spinner name="crescent"></ion-spinner></div>
+    } @else if (visibles.length === 0) {
+      <div class="vacio">{{ cuentas.length ? 'Nadie coincide con el filtro.' : 'Todavía no hay supervisores ni administradores.' }}</div>
+    } @else {
+      <ul class="lista">
+        @for (c of visibles; track c.id) {
+          <li [class.apagado]="c.acceso_activo === false || !estaActivo(c.estatus)">
+            <div class="avatar">
+              @if (c.foto_perfil_url) {
+                <img [src]="c.foto_perfil_url | imagenSegura | async" alt="" (error)="c.foto_perfil_url = null">
+              } @else {
+                <span>{{ (c.nombre_completo || '?').substring(0, 1).toUpperCase() }}</span>
+              }
+            </div>
+            <div class="detalle">
+              <strong>
+                {{ c.nombre_completo }}
+                <span class="chip tipo" [class.tipo-admin]="c.tipo_acceso === 'ADMINISTRADOR'">{{ textoTipo(c.tipo_acceso) }}</span>
+                @if (!estaActivo(c.estatus)) { <span class="chip chip-inactivo">Colaborador inactivo</span> }
+                @else if (c.acceso_activo === false) { <span class="chip chip-inactivo">Acceso suspendido</span> }
+              </strong>
+              <span class="sub">Usuario: {{ c.user }} · {{ c.puesto || 'Sin puesto' }} · Trabaja en {{ c.sucursal?.nombre || '—' }}{{ c.empresa ? ' (' + c.empresa.nombre + ')' : '' }}</span>
+              <span class="chips">
+                @for (a of c.alcances; track $index) {
+                  <span class="chip" [class.chip-empresa]="!a.sucursal_id">{{ textoAlcance(a) }}</span>
+                } @empty {
+                  <span class="chip chip-inactivo">Sin empresas asignadas</span>
+                }
+              </span>
+            </div>
+            <div class="botones">
+              <button type="button" class="icono" title="Historial de asistencias" (click)="abrirHistorial(c)">
+                <ion-icon name="time-outline"></ion-icon>
+              </button>
+              @if (puedeEditar(c)) {
+                @if (esSuperadmin) {
+                  <button type="button" class="icono" title="Editar datos del colaborador" (click)="editarDatos(c)">
+                    <ion-icon name="create-outline"></ion-icon>
+                  </button>
+                }
+                <button type="button" class="btn-secundario btn-chico" (click)="editarAcceso(c)">Acceso</button>
+                @if (c.acceso_activo === false) {
+                  <button type="button" class="btn-secundario btn-chico" (click)="cambiarAcceso(c)">Reactivar acceso</button>
+                } @else {
+                  <button type="button" class="btn-peligro" (click)="cambiarAcceso(c)">Suspender acceso</button>
+                }
+                @if (esSuperadmin) {
+                  @if (estaActivo(c.estatus)) {
+                    <button type="button" class="icono peligro" title="Inactivar colaborador" (click)="cambiarEstatus(c)">
+                      <ion-icon name="ban-outline"></ion-icon>
+                    </button>
+                  } @else {
+                    <button type="button" class="icono" title="Reactivar colaborador" (click)="cambiarEstatus(c)">
+                      <ion-icon name="refresh-outline"></ion-icon>
+                    </button>
+                  }
+                }
+              } @else {
+                <span class="sub">Lo administra el superadmin</span>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+</ion-content>

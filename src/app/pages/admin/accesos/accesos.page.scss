@@ -1,0 +1,419 @@
+.custom-bg {
+  --background: #f1f5f9 !important;
+}
+
+.panel-container {
+  position: relative;
+  background: #fff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  padding: 24px;
+  margin: 20px 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: #1e40af;
+  }
+
+  @media (max-width: 576px) {
+    padding: 20px 14px;
+    margin: 12px 8px;
+  }
+}
+
+.panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+
+  h2 {
+    margin: 0 0 4px;
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+
+  p {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.92rem;
+    max-width: 640px;
+  }
+}
+
+.anio {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+
+  strong {
+    font-size: 1.2rem;
+    color: #0f172a;
+    font-variant-numeric: tabular-nums;
+  }
+
+  button {
+    width: 34px;
+    height: 34px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+    color: #0f172a;
+    font-size: 1.1rem;
+    padding: 0;
+    cursor: pointer;
+  }
+}
+
+.fila,
+.alta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 150px;
+
+  &.ancho { flex: 2 1 240px; }
+  &.completo { flex: 1 1 100%; }
+
+  span {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  input,
+  select {
+    height: 40px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0 10px;
+    background: #fff;
+    color: #0f172a;
+    font-family: inherit;
+    font-size: 0.92rem;
+
+    &:focus {
+      outline: none;
+      border-color: #1e40af;
+    }
+  }
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  font-size: 0.9rem;
+  color: #334155;
+
+  input { accent-color: #1e40af; width: 16px; height: 16px; }
+}
+
+.nota {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+button {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.btn-primario { border: none; background: #1e40af; color: #fff; }
+.btn-secundario { border: 1px solid #cbd5e1; background: #fff; color: #334155; }
+.btn-peligro { border: 1px solid #fecaca; background: #fff; color: #dc2626; height: 34px; }
+
+.aviso-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 0.9rem;
+}
+
+.cargando {
+  display: flex;
+  justify-content: center;
+  padding: 20px 0;
+
+  ion-spinner { --color: #1e40af; }
+}
+
+.vacio {
+  text-align: center;
+  color: #64748b;
+  padding: 18px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 4px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .fecha {
+    flex: 0 0 140px;
+    font-weight: 700;
+    color: #1e40af;
+    font-size: 0.88rem;
+  }
+
+  .detalle {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+
+    strong { color: #0f172a; font-size: 0.92rem; }
+  }
+
+  @media (max-width: 520px) {
+    li { flex-wrap: wrap; }
+    .fecha { flex-basis: 100%; }
+  }
+}
+
+.sub {
+  font-size: 0.8rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+// ── Accesos ──
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+
+  h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+}
+
+.acciones,
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.acciones { justify-content: flex-end; }
+
+.btn-chico { height: 34px; }
+
+.empresas {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  background: #fff;
+
+  legend {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 0 4px;
+  }
+}
+
+.chip {
+  flex: 0 0 auto;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1e40af;
+  border: 1px solid #bfdbfe;
+  white-space: nowrap;
+
+  &.chip-empresa { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+  &.chip-inactivo { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
+}
+
+.lista li.apagado .detalle { opacity: 0.6; }
+.inactivo { color: #b91c1c; }
+
+@media (max-width: 640px) {
+  .lista li { flex-wrap: wrap; }
+  .botones { flex-basis: 100%; }
+}
+
+// ── Alcances del supervisor ──
+.alcances {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 0;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  legend {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 0 4px;
+  }
+
+  .agregar { align-self: flex-start; }
+}
+
+.fila-alcance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  select {
+    flex: 1 1 200px;
+    min-width: 0;
+    height: 38px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0 10px;
+    background: #fff;
+    color: #0f172a;
+    font-family: inherit;
+    font-size: 0.9rem;
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+  max-width: 420px;
+}
+
+// ── Gestión de empleados unificada ──
+.conteo {
+  margin-top: 6px !important;
+  font-weight: 700;
+  color: #1e40af !important;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+
+  .crece { flex: 1 1 420px; min-width: 0; }
+
+  .filtro-tipo {
+    height: 40px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0 10px;
+    background: #fff;
+    color: #0f172a;
+    font-family: inherit;
+    font-size: 0.92rem;
+  }
+}
+
+.lista li { align-items: center; }
+
+.avatar {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #e0e7ff;
+  color: #1e40af;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  img { width: 100%; height: 100%; object-fit: cover; }
+}
+
+.detalle .chips { justify-content: flex-start; max-width: none; margin-top: 4px; }
+
+.chip.tipo { margin-left: 6px; vertical-align: middle; }
+.chip.tipo-admin { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+.detalle strong .chip { font-size: 0.7rem; }
+
+.botones { align-items: center; justify-content: flex-end; }
+
+.icono {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+
+  &.peligro { color: #dc2626; border-color: #fecaca; }
+}

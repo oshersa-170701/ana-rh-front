@@ -330,3 +330,39 @@ select {
     color: #64748b;
   }
 }
+
+// ── Inactivos ──
+.seccion-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+
+  select {
+    height: 36px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0 10px;
+    background: #fff;
+    color: #0f172a;
+    font-family: inherit;
+  }
+}
+
+.tarjeta.inactivo { opacity: 0.7; }
+
+.chip-inactivo {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #cbd5e1;
+  vertical-align: middle;
+}
+
+.seccion-cabecera select { width: auto; min-width: 140px; flex: 0 0 auto; }
