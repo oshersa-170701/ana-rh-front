@@ -4,7 +4,7 @@ import { IonicModule, ModalController, ToastController } from '@ionic/angular';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import * as faceapi from 'face-api.js';
 import { addIcons } from 'ionicons';
-import { cameraOutline, trashOutline, businessOutline, gitBranchOutline } from 'ionicons/icons';
+import { cameraOutline, trashOutline, businessOutline, gitBranchOutline, closeOutline } from 'ionicons/icons';
 import { EmpleadosService } from 'src/app/services/empleados';
 import {  Empresa, Empresas } from 'src/app/services/empresas'; 
 import { SucursalesService, Sucursal } from 'src/app/services/sucursales';
@@ -38,7 +38,7 @@ export class AgregarEmpleadoSuperadminComponent implements OnInit {
     private sucursalesService: SucursalesService,
     private toastCtrl: ToastController
   ) {
-    addIcons({ cameraOutline, trashOutline, businessOutline, gitBranchOutline });
+    addIcons({ cameraOutline, trashOutline, businessOutline, gitBranchOutline, closeOutline });
     
     // Configuración del formulario con credenciales obligatorias para este rol alto
     this.empleadoForm = this.fb.group({
