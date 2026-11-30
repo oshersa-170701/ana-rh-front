@@ -17,6 +17,7 @@ export interface Horario {
   dias_laborales: number[];
   tolerancia_min: number;
   anticipacion_min: number;
+  minutos_minimos_extra?: number;
   empleados_asignados?: number;
   activo?: boolean;
   sucursal?: { id: string; nombre: string };
@@ -33,6 +34,7 @@ export interface HorarioPayload {
   dias_laborales: number[];
   tolerancia_min: number;
   anticipacion_min: number;
+  minutos_minimos_extra?: number;
 }
 
 export const DIAS_SEMANA = [

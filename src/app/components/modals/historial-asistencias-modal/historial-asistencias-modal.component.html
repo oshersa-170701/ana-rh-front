@@ -54,7 +54,8 @@
         [mostrarEmpleado]="false"
         [puedeCorregir]="true"
         (corregir)="corregir($event)"
-        (verIncidencia)="verIncidencia($event)">
+        (verIncidencia)="verIncidencia($event)"
+        (cambio)="cargar()">
       </app-resumen-asistencias>
     </div>
   }

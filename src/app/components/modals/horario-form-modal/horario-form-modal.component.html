@@ -90,6 +90,11 @@
         <input type="number" name="anticipacion" [(ngModel)]="anticipacionMin" min="0" max="240">
         <small>Cuánto antes de cada hora se habilita el botón del kiosco.</small>
       </label>
+      <label class="campo">
+        <span>Tiempo extra desde (min)</span>
+        <input type="number" name="minimoExtra" [(ngModel)]="minimoExtraMin" min="0" max="240">
+        <small>Minutos después de la salida a partir de los cuales se detectan horas extra (por aprobar).</small>
+      </label>
     </div>
 
     @if (error) {

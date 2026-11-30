@@ -97,8 +97,8 @@
       }
       <p class="nota-calculo">
         Se pagan los días con entrada y salida, vacaciones, festivos/cierres pagados y descansos con goce.
-        Día extra 2× y festivo trabajado 3×. Faltas, permisos, descansos sin goce y días sin salida no se pagan;
-        los retardos son informativos.
+        Día extra 2× y festivo trabajado 3×. Horas extra aprobadas: las primeras 9 de la semana al doble y el resto al triple.
+        Faltas, permisos, descansos sin goce y días sin salida no se pagan; los retardos y salidas anticipadas son informativos.
       </p>
 
       <app-filtro-busqueda [(texto)]="busqueda" [mostrarEstado]="false"
@@ -170,9 +170,20 @@
                 <td class="text-center">
                   {{ item.retardos || 0 }}
                   @if (item.minutos_retardo) { <div class="curp-sub">{{ item.minutos_retardo }} min</div> }
+                  @if (item.salidas_anticipadas) { <div class="curp-sub">{{ item.salidas_anticipadas }} salida(s) antes</div> }
                 </td>
                 <td class="text-center" [class.sin-salida-alerta]="item.dias_sin_salida > 0">{{ item.dias_sin_salida || 0 }}</td>
-                <td class="text-center extra-destacadas font-bold">{{ item.horas_extra }} hrs</td>
+                <td class="text-center extra-destacadas font-bold">
+                  {{ item.horas_extra }} hrs
+                  @if (item.horas_extra_triples) {
+                    <div class="curp-sub">{{ item.horas_extra_dobles }} dobles · {{ item.horas_extra_triples }} triples</div>
+                  }
+                  @if (item.horas_extra_por_aprobar) {
+                    <div class="curp-sub por-aprobar" title="Detectadas por la checada de salida; apruébalas en Asistencias y recalcula">
+                      {{ item.horas_extra_por_aprobar }} h por aprobar
+                    </div>
+                  }
+                </td>
                 
                 <td class="text-right dinero-text">{{ item.pago_base | currency:'MXN':'symbol':'1.2-2' }}</td>
                 <td class="text-right dinero-text text-success">+{{ (+item.pago_horas_extra) + (+(item.pago_dias_especiales || 0)) | currency:'MXN':'symbol':'1.2-2' }}</td>

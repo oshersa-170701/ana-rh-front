@@ -24,6 +24,14 @@
       <span class="kpi-valor">{{ resumen.totales.retardos }}</span>
       <span class="kpi-texto">Retardos</span>
     </div>
+    <div class="kpi kpi-alerta">
+      <span class="kpi-valor">{{ resumen.totales.salidas_anticipadas }}</span>
+      <span class="kpi-texto">Salidas anticipadas</span>
+    </div>
+    <div class="kpi" [class.kpi-alerta]="resumen.totales.horas_extra_por_aprobar > 0">
+      <span class="kpi-valor">{{ resumen.totales.horas_extra_por_aprobar }} h</span>
+      <span class="kpi-texto">Horas extra por aprobar</span>
+    </div>
     <div class="kpi">
       <span class="kpi-valor">{{ resumen.totales.incidencias }}</span>
       <span class="kpi-texto">Incidencias</span>
@@ -85,7 +93,31 @@
                   @if (dia.minutos_almuerzo !== null) { <span class="sub">({{ duracion(dia.minutos_almuerzo) }})</span> }
                 } @else { — }
               </td>
-              <td class="hora">{{ hora(dia.salida) }}</td>
+              <td class="hora">
+                {{ hora(dia.salida) }}
+                @if (dia.minutos_salida_anticipada) {
+                  <span class="retardo" [title]="'Horario: ' + dia.horario?.hora_salida">−{{ duracion(dia.minutos_salida_anticipada) }} antes</span>
+                }
+                @if (dia.minutos_extra) {
+                  <div class="extra" [ngClass]="'extra-' + (dia.horas_extra_estado || 'POR_APROBAR').toLowerCase()">
+                    <span>+{{ duracion(dia.minutos_extra) }} extra · {{ textoExtra(dia) }}</span>
+                    @if (puedeCorregir) {
+                      @if (decidiendo === claveFila(dia)) {
+                        <span class="sub">Guardando…</span>
+                      } @else {
+                        <span class="extra-acciones">
+                          @if (dia.horas_extra_estado !== 'APROBADA') {
+                            <button type="button" class="btn-mini ok" (click)="decidirExtra(dia, true)">Aprobar</button>
+                          }
+                          @if (dia.horas_extra_estado !== 'RECHAZADA') {
+                            <button type="button" class="btn-mini no" (click)="decidirExtra(dia, false)">Rechazar</button>
+                          }
+                        </span>
+                      }
+                    }
+                  </div>
+                }
+              </td>
               <td class="horas">{{ duracion(dia.minutos_trabajados) }}</td>
               <td>
                 <span class="estado" [ngClass]="estado(dia).clase">{{ estado(dia).texto }}</span>

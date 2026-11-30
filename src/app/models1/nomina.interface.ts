@@ -48,6 +48,15 @@ export interface NominaDetalleResponse {
   retardos: number;
   minutos_retardo: number;
   horas_extra: number;
+  /** Primeras 9 h extra de cada semana (2×). */
+  horas_extra_dobles?: number;
+  /** Horas extra que pasan de 9 en la semana (3×). */
+  horas_extra_triples?: number;
+  /** Detectadas y no aprobadas (no se pagan). */
+  horas_extra_por_aprobar?: number;
+  /** Salidas antes de la hora (informativo). */
+  salidas_anticipadas?: number;
+  minutos_salida_anticipada?: number;
   pago_base: number;
   pago_horas_extra: number;
   total_neto: number;

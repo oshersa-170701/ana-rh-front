@@ -84,7 +84,8 @@
           [puedeCorregir]="true"
           (corregir)="abrirCorreccion($event)"
           (verIncidencia)="abrirModalVerIncidencia($event)"
-          (registrarIncidencia)="abrirModalIncidencia($event)">
+          (registrarIncidencia)="abrirModalIncidencia($event)"
+          (cambio)="cargar()">
         </app-resumen-asistencias>
       </div>
     }

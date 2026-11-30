@@ -44,6 +44,8 @@ export class HorarioFormModalComponent implements OnInit {
   diasLaborales = new Set<number>([1, 2, 3, 4, 5]);
   toleranciaMin = 10;
   anticipacionMin = 30;
+  /** Minutos después de la salida a partir de los cuales se detecta tiempo extra. */
+  minimoExtraMin = 30;
 
   guardando = false;
   error = '';
@@ -74,6 +76,7 @@ export class HorarioFormModalComponent implements OnInit {
     this.diasLaborales = new Set(h.dias_laborales);
     this.toleranciaMin = h.tolerancia_min;
     this.anticipacionMin = h.anticipacion_min;
+    this.minimoExtraMin = h.minutos_minimos_extra ?? 30;
   }
 
   alternarDia(dia: number) {
@@ -110,6 +113,7 @@ export class HorarioFormModalComponent implements OnInit {
       dias_laborales: [...this.diasLaborales].sort(),
       tolerancia_min: Number(this.toleranciaMin) || 0,
       anticipacion_min: Number(this.anticipacionMin) || 0,
+      minutos_minimos_extra: Number(this.minimoExtraMin) || 0,
     };
     if (this.eligeSucursal) payload.sucursal_id = this.sucursalId;
 

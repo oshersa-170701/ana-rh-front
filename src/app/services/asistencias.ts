@@ -89,6 +89,12 @@ export interface DiaAsistencia {
   minutos_trabajados: number | null;
   horario: { nombre: string; hora_entrada: string; hora_salida: string } | null;
   minutos_retardo: number | null;
+  /** Minutos antes de la hora de salida (informativo). */
+  minutos_salida_anticipada: number | null;
+  /** Minutos después de la hora de salida, si pasan del mínimo del horario. */
+  minutos_extra: number | null;
+  horas_extra_estado: 'POR_APROBAR' | 'APROBADA' | 'RECHAZADA' | null;
+  horas_extra_aprobadas: number;
   metodo: 'FACIAL' | 'MANUAL' | 'MIXTO' | null;
   eventos: EventoDia[];
   corregido: boolean;
@@ -112,6 +118,8 @@ export interface ResumenAsistencias {
     minutos_trabajados: number;
     incidencias: number;
     retardos: number;
+    salidas_anticipadas: number;
+    horas_extra_por_aprobar: number;
     faltas: number;
     faltas_repuestas: number;
     dias_descanso: number;
@@ -167,6 +175,11 @@ export class AsistenciasService {
   }
 
   /** Resumen diario (una fila por empleado por día). El backend limita al supervisor a su sucursal. */
+  /** Aprueba o rechaza las horas extra detectadas de un día. */
+  decidirHorasExtra(datos: { empleado_id: string; fecha: string; aprobar: boolean; horas?: number; motivo?: string }) {
+    return this.http.post<{ estado: string; horas: number; detectadas: number }>(`${this.apiUrl}/horas-extra`, datos);
+  }
+
   getResumen(filtros: FiltrosResumen): Observable<ResumenAsistencias> {
     let params = new HttpParams();
     for (const [clave, valor] of Object.entries(filtros)) {

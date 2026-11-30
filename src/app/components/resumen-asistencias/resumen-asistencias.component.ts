@@ -4,7 +4,8 @@ import { CommonModule } from '@angular/common';
 import { IonButton, IonIcon } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { createOutline, documentTextOutline } from 'ionicons/icons';
-import { DiaAsistencia, EstadoDia, ResumenAsistencias } from 'src/app/services/asistencias';
+import { AsistenciasService, DiaAsistencia, EstadoDia, ResumenAsistencias } from 'src/app/services/asistencias';
+import { AlertController, ToastController } from '@ionic/angular/standalone';
 import { FiltroBusquedaComponent } from 'src/app/components/filtro-busqueda/filtro-busqueda.component';
 import { FiltroEstado, filtrarLista } from 'src/app/utils/filtro-personas';
 
@@ -48,9 +49,79 @@ export class ResumenAsistenciasComponent {
   @Output() verIncidencia = new EventEmitter<any>();
   @Output() corregir = new EventEmitter<DiaAsistencia>();
   @Output() registrarIncidencia = new EventEmitter<DiaAsistencia['empleado']>();
+  /** Se aprobaron o rechazaron horas extra: el padre recarga el resumen. */
+  @Output() cambio = new EventEmitter<void>();
+
+  /** Fila con una decisión de horas extra en curso. */
+  decidiendo = '';
+
+  textoExtra(dia: DiaAsistencia): string {
+    switch (dia.horas_extra_estado) {
+      case 'APROBADA': return `aprobadas (${dia.horas_extra_aprobadas} h)`;
+      case 'RECHAZADA': return 'rechazadas';
+      case 'POR_APROBAR': return 'por aprobar';
+      default: return '';
+    }
+  }
+
+  /** Aprueba (todas o algunas horas) o rechaza el tiempo extra detectado. */
+  async decidirExtra(dia: DiaAsistencia, aprobar: boolean) {
+    const detectadas = Math.round(((dia.minutos_extra ?? 0) / 60) * 100) / 100;
+    const alerta = await this.alertCtrl.create({
+      header: aprobar ? 'Aprobar horas extra' : 'Rechazar horas extra',
+      message: aprobar
+        ? `${dia.empleado.nombre_completo} · ${this.fechaLegible(dia.fecha)}. Se detectaron ${detectadas} h; solo las aprobadas se pagan (las primeras 9 de la semana al doble, el resto al triple).`
+        : `${dia.empleado.nombre_completo} · ${this.fechaLegible(dia.fecha)}. Las ${detectadas} h detectadas no se pagarán.`,
+      inputs: aprobar
+        ? [{ name: 'horas', type: 'number', value: detectadas, min: 0.01, max: detectadas, placeholder: 'Horas a aprobar' }]
+        : [{ name: 'motivo', type: 'text', placeholder: 'Motivo (opcional)' }],
+      buttons: [
+        { text: 'Cancelar', role: 'cancel' },
+        { text: aprobar ? 'Aprobar' : 'Rechazar', role: 'confirm' },
+      ],
+    });
+    await alerta.present();
+    const { role, data } = await alerta.onDidDismiss();
+    if (role !== 'confirm') return;
+
+    const horas = aprobar ? Number(data?.values?.horas) : undefined;
+    if (aprobar && (!horas || horas <= 0 || horas > detectadas)) {
+      return this.aviso(`Indica entre 0.01 y ${detectadas} horas`, 'danger');
+    }
+    this.decidiendo = this.claveFila(dia);
+    this.asistenciasService
+      .decidirHorasExtra({
+        empleado_id: dia.empleado.id,
+        fecha: dia.fecha,
+        aprobar,
+        ...(aprobar && { horas }),
+        ...(!aprobar && data?.values?.motivo && { motivo: data.values.motivo }),
+      })
+      .subscribe({
+        next: () => {
+          this.decidiendo = '';
+          this.aviso(aprobar ? 'Horas extra aprobadas' : 'Horas extra rechazadas', 'success');
+          this.cambio.emit();
+        },
+        error: (err) => {
+          this.decidiendo = '';
+          const m = err?.error?.message;
+          this.aviso(Array.isArray(m) ? m.join('. ') : m || 'No se pudo guardar', 'danger');
+        },
+      });
+  }
+
+  private async aviso(message: string, color: 'success' | 'danger') {
+    const t = await this.toastCtrl.create({ message, color, duration: 2500, position: 'top' });
+    await t.present();
+  }
 
 
-  constructor() {
+  constructor(
+    private asistenciasService: AsistenciasService,
+    private alertCtrl: AlertController,
+    private toastCtrl: ToastController,
+  ) {
     addIcons({ documentTextOutline, createOutline });
   }
 

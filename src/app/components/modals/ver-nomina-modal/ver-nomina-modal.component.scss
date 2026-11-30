@@ -360,3 +360,6 @@ ion-toolbar {
   --border-color: #1e40af;
   --color: #1e40af;
 }
+
+// Horas extra detectadas sin aprobar (no se pagan)
+.por-aprobar { color: #b45309 !important; font-weight: 700; }
