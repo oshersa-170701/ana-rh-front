@@ -3,6 +3,7 @@ import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { EmpleadoIdentificado, TipoEvento } from '../models1/empleado.interface';
+import type { ChecadaPendiente, PadronKiosco } from './kiosco-offline';
 
 /** Cabecera con la que la tableta se identifica ante el backend. */
 export const CABECERA_KIOSCO = 'X-Kiosco-Token';
@@ -69,8 +70,24 @@ export class KioscoDispositivoService {
     );
   }
 
-  registrar(payload: { empleado_id: string; tipo_evento: TipoEvento; score_confianza_ia: number }) {
+  registrar(payload: { empleado_id: string; tipo_evento: TipoEvento; score_confianza_ia: number; id_cliente: string }) {
     return this.http.post(`${this.url}/asistencias/kiosco`, payload, { headers: this.headers() });
+  }
+
+  /** Rostros y estado del día del personal de la sucursal (para trabajar sin internet). */
+  padron(): Observable<PadronKiosco> {
+    return this.http.get<PadronKiosco>(`${this.url}/asistencias/kiosco/padron`, { headers: this.headers() });
+  }
+
+  /** Envía las checadas capturadas sin internet. */
+  sincronizar(registros: ChecadaPendiente[]) {
+    const cuerpo = registros.map(({ nombre, ...r }) => r);
+    return this.http.post<{
+      registradas: number;
+      duplicadas: number;
+      rechazadas: number;
+      resultados: { id_cliente: string; estado: string; motivo?: string }[];
+    }>(`${this.url}/asistencias/kiosco/sincronizar`, { registros: cuerpo }, { headers: this.headers() });
   }
 }
 

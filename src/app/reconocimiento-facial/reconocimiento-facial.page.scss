@@ -454,3 +454,43 @@
   font-weight: 700;
   color: #0369a1;
 }
+
+// ── Aviso de conexión / checadas pendientes ──
+.aviso-conexion {
+  margin: 0 auto 12px;
+  max-width: 640px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e3a8a;
+  font-size: 0.9rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+
+  &.sin-conexion {
+    background: #fffbeb;
+    border-color: #fcd34d;
+    color: #92400e;
+  }
+
+  .contador {
+    font-weight: 700;
+  }
+
+  .rechazadas {
+    flex-basis: 100%;
+
+    summary { cursor: pointer; font-weight: 700; color: #b91c1c; }
+    ul { margin: 6px 0; padding-left: 18px; font-size: 0.82rem; }
+    button {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      border-radius: 8px;
+      padding: 4px 12px;
+      cursor: pointer;
+    }
+  }
+}

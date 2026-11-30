@@ -10,6 +10,28 @@
       }
     </div>
 
+    @if (sesionKiosco && (!enLinea || pendientes || rechazadas)) {
+      <div class="aviso-conexion" [class.sin-conexion]="!enLinea" role="status" aria-live="polite">
+        @if (!enLinea) {
+          <strong>Sin conexión</strong> · Las checadas se guardan en esta tableta y se envían al volver el internet.
+        } @else if (sincronizando) {
+          <strong>Enviando checadas…</strong>
+        }
+        @if (pendientes) { <span class="contador">{{ pendientes }} pendiente(s) de enviar</span> }
+        @if (rechazadas) {
+          <details class="rechazadas">
+            <summary>{{ rechazadas }} no aceptada(s) por el servidor</summary>
+            <ul>
+              @for (r of rechazadasDetalle; track r.id_cliente) {
+                <li>{{ r.nombre }} · {{ etiqueta(r.tipo_evento) }} {{ r.fecha }} {{ r.hora.slice(0, 5) }} — {{ r.motivo }}</li>
+              }
+            </ul>
+            <button type="button" (click)="limpiarRechazadas()">Entendido</button>
+          </details>
+        }
+      </div>
+    }
+
     @if (verificandoKiosco) {
       <p class="kiosco-verificando">Verificando kiosco…</p>
     } @else if (suspendido) {

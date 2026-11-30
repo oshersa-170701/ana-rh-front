@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IonContent, IonHeader, IonTitle, IonToolbar, ToastController } from '@ionic/angular/standalone';
 import { KioscoDispositivoService, SesionKiosco } from '../services/kioscos';
+import { ahoraTableta, KioscoOfflineService, nuevoIdCliente } from '../services/kiosco-offline';
 import { EmpleadoIdentificado, TipoEvento } from '../models1/empleado.interface';
 
 /** Coincidencias seguidas del mismo empleado antes de mostrarlo. */
@@ -13,6 +14,16 @@ const PAUSA_TRAS_FALLO_MS = 1500;
 const PAUSA_ENTRE_CONFIRMACIONES_MS = 300;
 /** Tras registrar, espera antes de volver a reconocer (la persona sigue frente a la cámara). */
 const PAUSA_TRAS_REGISTRO_MS = 4000;
+
+/** Cada cuánto se renueva el padrón (rostros y estado del día) con internet. */
+const RENOVAR_PADRON_MS = 10 * 60_000;
+/** Cada cuánto se intenta enviar la cola de checadas pendientes. */
+const SINCRONIZAR_MS = 20_000;
+
+/** Sin respuesta del servidor (sin internet, servidor caído o tiempo agotado). */
+function esFallaDeRed(err: any): boolean {
+  return !err || err.status === 0 || err.status === 504 || err.name === 'TimeoutError';
+}
 
 /** 403 con codigo KIOSCO_SUSPENDIDO: el superadmin suspendió el kiosco. */
 function esSuspension(err: any): boolean {
@@ -72,8 +83,104 @@ export class ReconocimientoFacialPage implements OnInit, OnDestroy {
 
   constructor(
     private kiosco: KioscoDispositivoService,
+    private offline: KioscoOfflineService,
     private toastCtrl: ToastController
   ) { }
+
+  // ── Modo sin internet ─────────────────────────────────────
+  /** false = la última llamada al servidor falló por red: se reconoce y registra en la tableta. */
+  enLinea = true;
+  pendientes = 0;
+  rechazadas = 0;
+  sincronizando = false;
+  private timers: any[] = [];
+  private alCambiarRed = () => {
+    if (navigator.onLine) this.sincronizar();
+    else this.enLinea = false;
+  };
+
+  private actualizarContadores() {
+    this.pendientes = this.offline.cola.length;
+    this.rechazadas = this.offline.rechazadas.length;
+  }
+
+  /** Descarga el padrón de la sucursal (rostros y estado del día). */
+  private renovarPadron() {
+    this.kiosco.padron().subscribe({
+      next: (padron) => {
+        this.offline.guardarPadron(padron);
+        this.enLinea = true;
+      },
+      error: (err) => {
+        if (esFallaDeRed(err)) this.enLinea = false;
+        else if (esSuspension(err)) this.alSuspender();
+        else if (err?.status === 401) this.alPerderAutorizacion('El código de este kiosco ya no es válido. Pide uno nuevo al administrador.');
+      },
+    });
+  }
+
+  /** Envía la cola de checadas capturadas sin internet (sin duplicar). */
+  sincronizar() {
+    const cola = this.offline.cola;
+    this.actualizarContadores();
+    if (!this.sesionKiosco || this.sincronizando) return;
+    if (!cola.length) {
+      // Nada que enviar: si estaba sin conexión, prueba si ya volvió
+      if (!this.enLinea) this.renovarPadron();
+      return;
+    }
+    this.sincronizando = true;
+    this.kiosco.sincronizar(cola).subscribe({
+      next: (r) => {
+        this.sincronizando = false;
+        this.enLinea = true;
+        this.offline.aplicarResultados(r.resultados);
+        this.actualizarContadores();
+        if (r.registradas) this.mostrarToast(`Se enviaron ${r.registradas} checada(s) capturadas sin conexión`, 'success');
+        if (r.rechazadas) this.mostrarToast(`${r.rechazadas} checada(s) no se aceptaron; revisa el aviso del kiosco`, 'warning');
+        this.renovarPadron();
+      },
+      error: (err) => {
+        this.sincronizando = false;
+        if (esFallaDeRed(err)) this.enLinea = false;
+        else if (esSuspension(err)) this.alSuspender();
+        else if (err?.status === 401) this.alPerderAutorizacion('El código de este kiosco ya no es válido. Pide uno nuevo al administrador.');
+      },
+    });
+  }
+
+  limpiarRechazadas() {
+    this.offline.limpiarRechazadas();
+    this.actualizarContadores();
+  }
+
+  get rechazadasDetalle() {
+    return this.offline.rechazadas.slice(0, 5);
+  }
+
+  private iniciarSincronizacion() {
+    this.detenerSincronizacion();
+    this.actualizarContadores();
+    this.renovarPadron();
+    this.sincronizar();
+    this.timers.push(setInterval(() => this.renovarPadron(), RENOVAR_PADRON_MS));
+    this.timers.push(setInterval(() => this.sincronizar(), SINCRONIZAR_MS));
+    window.addEventListener('online', this.alCambiarRed);
+    window.addEventListener('offline', this.alCambiarRed);
+  }
+
+  private detenerSincronizacion() {
+    this.timers.forEach(clearInterval);
+    this.timers = [];
+    window.removeEventListener('online', this.alCambiarRed);
+    window.removeEventListener('offline', this.alCambiarRed);
+  }
+
+  /** Sin internet: reconoce contra el padrón guardado en la tableta. */
+  private reconocerSinConexion(descriptor: Float32Array) {
+    const e = this.offline.reconocerLocal(descriptor);
+    this.procesarReconocimiento(e ? this.offline.estadoLocal(e) : { reconocido: false });
+  }
 
   // ── Activación del kiosco ────────────────────────────────
   /** Kiosco activado en esta tableta (null = falta activarlo). */
@@ -109,6 +216,11 @@ export class ReconocimientoFacialPage implements OnInit, OnDestroy {
           this.alSuspender();
         } else if (err?.status === 401) {
           this.alPerderAutorizacion('El código de este kiosco ya no es válido. Pide uno nuevo al administrador.');
+        } else if (esFallaDeRed(err) && this.offline.sesion && this.offline.padron) {
+          // Sin internet al arrancar: trabaja con lo guardado y sincroniza al volver
+          this.suspendido = false;
+          this.enLinea = false;
+          this.alActivar(this.offline.sesion);
         } else {
           this.verificandoKiosco = false;
           this.errorActivacion = 'No se pudo conectar con el servidor.';
@@ -119,6 +231,7 @@ export class ReconocimientoFacialPage implements OnInit, OnDestroy {
 
   /** Suspendido: detiene la cámara pero NO olvida el código. */
   private alSuspender() {
+    this.detenerSincronizacion();
     this.suspendido = true;
     this.sesionKiosco = null;
     this.verificandoKiosco = false;
@@ -160,12 +273,16 @@ export class ReconocimientoFacialPage implements OnInit, OnDestroy {
   private alActivar(sesion: SesionKiosco) {
     this.sesionKiosco = sesion;
     this.verificandoKiosco = false;
+    this.offline.guardarSesion(sesion);
     this.iniciarCamara();
+    this.iniciarSincronizacion();
   }
 
   /** El código dejó de ser válido (revocado o regenerado): vuelve a la pantalla de activación. */
   private alPerderAutorizacion(mensaje: string) {
+    this.detenerSincronizacion();
     this.kiosco.olvidarCodigo();
+    this.offline.olvidarTodo();
     this.sesionKiosco = null;
     this.verificandoKiosco = false;
     this.errorActivacion = mensaje;
@@ -260,9 +377,24 @@ export class ReconocimientoFacialPage implements OnInit, OnDestroy {
           this.buscando = true;
           this.scoreConfianzaActual = detection.detection.score;
 
+          if (!this.enLinea) {
+            this.reconocerSinConexion(detection.descriptor);
+            setTimeout(procesarFrame, 200);
+            return;
+          }
+
           this.kiosco.reconocer(Array.from(detection.descriptor)).subscribe({
-            next: (respuesta) => this.procesarReconocimiento(respuesta),
+            next: (respuesta) => {
+              this.enLinea = true;
+              this.procesarReconocimiento(respuesta);
+            },
             error: (err) => {
+              if (esFallaDeRed(err)) {
+                // Se cayó el internet: este mismo rostro se reconoce en la tableta
+                this.enLinea = false;
+                this.reconocerSinConexion(detection.descriptor);
+                return;
+              }
               if (esSuspension(err)) {
                 this.alSuspender();
                 return;
@@ -335,12 +467,18 @@ export class ReconocimientoFacialPage implements OnInit, OnDestroy {
     if (!this.empleadoIdentificado.botones?.[tipo]?.habilitado) return;
     this.registrando = true;
 
-    // Fecha y hora las fija el servidor; el kiosco solo indica quién y qué evento
+    // Con internet, fecha y hora las fija el servidor; el id evita duplicados si se reenvía
     const asistenciaPayload = {
       empleado_id: this.empleadoIdentificado.id,
       tipo_evento: tipo,
-      score_confianza_ia: parseFloat(this.scoreConfianzaActual.toFixed(2))
+      score_confianza_ia: parseFloat(this.scoreConfianzaActual.toFixed(2)),
+      id_cliente: nuevoIdCliente(),
     };
+
+    if (!this.enLinea) {
+      this.guardarSinConexion(asistenciaPayload, this.empleadoIdentificado.nombre);
+      return;
+    }
 
     this.kiosco.registrar(asistenciaPayload).subscribe({
       next: () => {
@@ -349,6 +487,12 @@ export class ReconocimientoFacialPage implements OnInit, OnDestroy {
         this.resetearPantallaKiosco(PAUSA_TRAS_REGISTRO_MS);
       },
       error: (err) => {
+        if (esFallaDeRed(err) && this.empleadoIdentificado) {
+          // No hubo respuesta: se guarda con el mismo id; si sí llegó, el servidor no la duplica
+          this.enLinea = false;
+          this.guardarSinConexion(asistenciaPayload, this.empleadoIdentificado.nombre);
+          return;
+        }
         this.registrando = false;
         if (esSuspension(err)) {
           this.alSuspender();
@@ -367,6 +511,19 @@ export class ReconocimientoFacialPage implements OnInit, OnDestroy {
         this.resetearPantallaKiosco(PAUSA_TRAS_REGISTRO_MS);
       }
     });
+  }
+
+  /** Guarda la checada en la tableta (hora de la tableta) para enviarla al reconectar. */
+  private guardarSinConexion(
+    p: { empleado_id: string; tipo_evento: TipoEvento; score_confianza_ia: number; id_cliente: string },
+    nombre: string,
+  ) {
+    const { fecha, hora } = ahoraTableta();
+    this.offline.encolar({ ...p, nombre, fecha, hora });
+    this.actualizarContadores();
+    this.registrando = false;
+    this.mostrarToast(`${this.etiqueta(p.tipo_evento)} guardada sin conexión (${hora.slice(0, 5)}). Se enviará al volver el internet.`, 'warning');
+    this.resetearPantallaKiosco(PAUSA_TRAS_REGISTRO_MS);
   }
 
   // Limpia el panel de información y reactiva la cámara del Kiosco
@@ -389,6 +546,7 @@ export class ReconocimientoFacialPage implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.detenerSincronizacion();
     this.detenerCamara();
     if (this.timerResetUI) clearTimeout(this.timerResetUI);
   }
