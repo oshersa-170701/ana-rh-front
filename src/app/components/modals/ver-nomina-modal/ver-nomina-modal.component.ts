@@ -2,6 +2,7 @@ import { ImagenSeguraPipe } from 'src/app/pipes/imagen-segura.pipe';
 import { urlArchivo } from 'src/app/pipes/archivo-url.pipe';
 import { Color } from './../../../../../node_modules/jspdf-autotable/dist/index.d';
 import { Component, Input, OnInit } from '@angular/core';
+import { ExportacionesService } from 'src/app/services/exportaciones';
 import { FiltroBusquedaComponent } from 'src/app/components/filtro-busqueda/filtro-busqueda.component';
 import { filtrarLista } from 'src/app/utils/filtro-personas';
 import { CommonModule } from '@angular/common';
@@ -62,7 +63,8 @@ export class VerNominaModalComponent implements OnInit {
     private modalCtrl: ModalController,
     private alertCtrl: AlertController, 
     private nominasService: NominasService,
-    private pdfService: PdfGeneratorService // 👈 2. Inyectamos el servicio de PDF
+    private pdfService: PdfGeneratorService, // 👈 2. Inyectamos el servicio de PDF
+    private exportaciones: ExportacionesService,
   ) { addIcons({closeOutline,shieldCheckmarkOutline,cashOutline,documentAttachOutline,arrowBackOutline,refreshOutline}); }
 
   ngOnInit() {
@@ -70,6 +72,21 @@ export class VerNominaModalComponent implements OnInit {
   }
 
   recalculando = false;
+  exportando = false;
+
+  /** Prenómina en CSV (se abre en Excel). */
+  async exportarPrenomina() {
+    if (!this.nomina || this.exportando) return;
+    this.exportando = true;
+    try {
+      await this.exportaciones.prenomina(this.nomina.id);
+    } catch {
+      const alerta = await this.alertCtrl.create({ header: 'Exportar', message: 'No se pudo exportar la prenómina.', buttons: ['OK'] });
+      await alerta.present();
+    } finally {
+      this.exportando = false;
+    }
+  }
 
   get diasSinSalida(): number {
     return (this.nomina?.detalles ?? []).reduce((s, d) => s + (d.dias_sin_salida || 0), 0);

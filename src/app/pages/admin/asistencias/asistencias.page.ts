@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { ExportacionesService } from 'src/app/services/exportaciones';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IonContent, IonSpinner, ModalController, ToastController } from '@ionic/angular/standalone';
@@ -57,7 +58,37 @@ export class AsistenciasPage implements OnInit {
     private sucursalesService: SucursalesService,
     private modalCtrl: ModalController,
     private toastCtrl: ToastController,
+    private exportaciones: ExportacionesService,
   ) {}
+
+  exportando: '' | 'resumen' | 'checadas' = '';
+
+  /** Descarga en CSV (Excel) lo que se está viendo: mismo periodo, empresa, sucursal y colaborador. */
+  async exportar(tipo: 'resumen' | 'checadas') {
+    if (!this.desde || !this.hasta || this.exportando) return;
+    this.exportando = tipo;
+    const filtros = {
+      desde: this.desde,
+      hasta: this.hasta,
+      tenant_id: this.esSuperadmin ? this.empresaId || undefined : undefined,
+      sucursal_id: this.esSuperadmin ? this.sucursalId || undefined : undefined,
+      empleado_id: this.empleadoId || undefined,
+    };
+    try {
+      await (tipo === 'resumen' ? this.exportaciones.resumen(filtros) : this.exportaciones.checadas(filtros));
+    } catch (err: any) {
+      let mensaje = 'No se pudo exportar';
+      try {
+        const texto = await (err?.error as Blob)?.text?.();
+        const m = texto && JSON.parse(texto)?.message;
+        if (m) mensaje = Array.isArray(m) ? m.join('. ') : m;
+      } catch {}
+      const t = await this.toastCtrl.create({ message: mensaje, color: 'danger', duration: 3000, position: 'top' });
+      await t.present();
+    } finally {
+      this.exportando = '';
+    }
+  }
 
   ngOnInit() {
     this.esSuperadmin = this.authService.esSuperadmin();

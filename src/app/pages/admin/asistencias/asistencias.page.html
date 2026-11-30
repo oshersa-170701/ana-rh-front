@@ -8,7 +8,17 @@
         <h2>Asistencia diaria</h2>
         <p>Una fila por colaborador y día: entrada, almuerzo, salida y horas trabajadas.</p>
       </div>
-      <button type="button" class="btn-principal" (click)="abrirCorreccion()">Capturar checada</button>
+      <div class="acciones-cabecera">
+        <button type="button" class="btn-secundario" (click)="exportar('resumen')" [disabled]="!!exportando"
+          title="Una fila por colaborador y día, con horas trabajadas y estado">
+          {{ exportando === 'resumen' ? 'Exportando…' : 'Exportar resumen (Excel)' }}
+        </button>
+        <button type="button" class="btn-secundario" (click)="exportar('checadas')" [disabled]="!!exportando"
+          title="Archivo de eventos: una fila por checada">
+          {{ exportando === 'checadas' ? 'Exportando…' : 'Exportar checadas (CSV)' }}
+        </button>
+        <button type="button" class="btn-principal" (click)="abrirCorreccion()">Capturar checada</button>
+      </div>
     </div>
 
     <div class="filtros">

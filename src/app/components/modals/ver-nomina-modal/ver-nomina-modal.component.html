@@ -76,6 +76,11 @@
             </ion-button>
           }
 
+          <ion-button class="btn-estatus-action" size="small" fill="outline" [disabled]="exportando"
+            (click)="exportarPrenomina()" title="Descarga la prenómina en CSV (se abre en Excel)">
+            {{ exportando ? 'Exportando...' : 'Exportar (Excel)' }}
+          </ion-button>
+
           <span class="badge-tag" [ngClass]="getEstatusClass(nomina.estatus)">
             {{ nomina.estatus }}
           </span>

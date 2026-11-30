@@ -173,3 +173,26 @@
   pointer-events: none;
   transition: opacity 0.15s ease;
 }
+
+// ── Exportar ──
+.acciones-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.btn-secundario {
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #1e3a8a;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:disabled { opacity: 0.6; cursor: default; }
+}
