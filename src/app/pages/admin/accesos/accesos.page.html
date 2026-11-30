@@ -77,13 +77,44 @@
           <p class="nota">Después de crearlo, el usuario y la contraseña solo los podrá cambiar el superadmin.</p>
         }
 
+        @if (esSuperadmin && form.tipo === 'ADMINISTRADOR') {
+          <div class="fila">
+            <label class="campo">
+              <span>Plan</span>
+              <select name="plan" [(ngModel)]="form.plan">
+                <option value="INTEGRAL">Solución integral (asistencia, incidencias, horas extra y prenómina)</option>
+                <option value="BASICO">Integración básica (asistencia, reportes y exportación)</option>
+              </select>
+            </label>
+            <label class="campo">
+              <span>Tope de colaboradores por sucursal</span>
+              <input type="number" name="limite" [(ngModel)]="form.limite" min="1" max="10000">
+            </label>
+          </div>
+          <p class="nota">Todo lo de sus empresas (sucursales, supervisores y colaboradores) toma este plan.</p>
+        }
+
+        @if (esSuperadmin && form.tipo === 'SUPERVISOR') {
+          <fieldset class="alcances">
+            <legend>A cargo de (administradores)</legend>
+            @for (a of administradores; track a.id) {
+              <label class="check">
+                <input type="checkbox" [name]="'jefe-' + a.id" [(ngModel)]="form.jefes[a.id]">
+                {{ a.nombre_completo }} <span class="sub">· {{ nombrePlan(a.plan) }}</span>
+              </label>
+            } @empty {
+              <p class="nota">Primero da de alta a un administrador.</p>
+            }
+          </fieldset>
+        }
+
         <fieldset class="alcances">
           <legend>{{ form.tipo === 'ADMINISTRADOR' ? 'Administra (empresas completas)' : 'Supervisa' }}</legend>
           @for (fila of form.alcances; track $index; let i = $index) {
             <div class="fila-alcance">
               <select [name]="'emp-' + i" [(ngModel)]="fila.tenant_id" (ngModelChange)="cambiarEmpresaFila(fila)" aria-label="Empresa">
                 <option value="" disabled>Empresa…</option>
-                @for (e of empresas; track e.id) { <option [value]="e.id">{{ e.nombre }}</option> }
+                @for (e of empresasDelFormulario; track e.id) { <option [value]="e.id">{{ e.nombre }}</option> }
               </select>
               @if (form.tipo === 'SUPERVISOR') {
                 <select [name]="'suc-' + i" [(ngModel)]="fila.sucursal_id" aria-label="Sucursal">
@@ -150,6 +181,13 @@
                 @else if (c.acceso_activo === false) { <span class="chip chip-inactivo">Acceso suspendido</span> }
               </strong>
               <span class="sub">Usuario: {{ c.user }} · {{ c.puesto || 'Sin puesto' }} · Trabaja en {{ c.sucursal?.nombre || '—' }}{{ c.empresa ? ' (' + c.empresa.nombre + ')' : '' }}</span>
+              @if (c.tipo_acceso === 'ADMINISTRADOR') {
+                <span class="sub">Plan: <b>{{ nombrePlan(c.plan) }}</b> · tope {{ c.limite_empleados ?? 25 }} colaboradores por sucursal</span>
+              } @else if (c.jefes?.length) {
+                <span class="sub">A cargo de: {{ nombresJefes(c) }}</span>
+              } @else {
+                <span class="sub sin-jefe">Sin administrador a cargo</span>
+              }
               <span class="chips">
                 @for (a of c.alcances; track $index) {
                   <span class="chip" [class.chip-empresa]="!a.sucursal_id">{{ textoAlcance(a) }}</span>

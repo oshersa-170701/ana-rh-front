@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { PlanActual, PlanesService } from 'src/app/services/planes';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { 
@@ -43,9 +44,16 @@ export class NominasPage implements OnInit {
   /** Empresa activa del panel (la nómina es por empresa). */
   readonly empresaNombre = localStorage.getItem('admin_empresa_nombre') || '';
 
-  constructor(private nominasService: NominasService, private modalCtrl: ModalController) { }
+  plan: PlanActual = { tenant_id: null, plan: null, nombre: null, limite_empleados: null, funciones: { incidencias: true, horasExtra: true, nomina: true } };
+
+  constructor(
+    private nominasService: NominasService,
+    private modalCtrl: ModalController,
+    private planesService: PlanesService,
+  ) { }
 
   ngOnInit() {
+    this.planesService.actual().subscribe({ next: (p) => (this.plan = p) });
     this.cargarHistorialNominas();
   }
 

@@ -30,6 +30,11 @@ interface FormAcceso {
   user: string;
   password: string;
   alcances: FilaAlcance[];
+  /** Supervisor: administradores a cargo (los elige el superadmin). */
+  jefes: Record<string, boolean>;
+  /** Administrador: plan y tope por sucursal (los asigna el superadmin). */
+  plan: 'BASICO' | 'INTEGRAL';
+  limite: number;
 }
 
 type FiltroTipo = 'todos' | TipoAcceso;
@@ -41,6 +46,9 @@ const accesoVacio = (): FormAcceso => ({
   user: '',
   password: '',
   alcances: [],
+  jefes: {},
+  plan: 'INTEGRAL',
+  limite: 25,
 });
 
 /**
@@ -153,6 +161,28 @@ export class AccesosPage implements OnInit {
     return this.cuentas.filter((c) => c.tipo_acceso === tipo).length;
   }
 
+  /** Administradores activos (para elegir a cargo de quién queda un supervisor). */
+  get administradores(): Supervisor[] {
+    return this.cuentas.filter((c) => c.tipo_acceso === 'ADMINISTRADOR' && c.acceso_activo !== false && estaActivo(c.estatus));
+  }
+
+  /** Empresas que puede tener el supervisor: las de sus administradores (superadmin) o las propias. */
+  get empresasDelFormulario(): Empresa[] {
+    if (!this.esSuperadmin || this.form.tipo !== 'SUPERVISOR') return this.empresas;
+    const elegidos = this.administradores.filter((a) => this.form.jefes[a.id]);
+    if (!elegidos.length) return [];
+    const ids = new Set(elegidos.flatMap((a) => (a.alcances ?? []).map((x) => x.tenant_id)));
+    return this.empresas.filter((e) => e.id && ids.has(e.id));
+  }
+
+  nombresJefes(c: Supervisor): string {
+    return (c.jefes ?? []).map((j) => j.nombre).join(', ');
+  }
+
+  nombrePlan(plan: string | null | undefined): string {
+    return plan === 'BASICO' ? 'Integración básica' : plan === 'INTEGRAL' ? 'Solución integral' : 'Sin plan';
+  }
+
   /** El administrador no edita a otros administradores. */
   puedeEditar(c: Supervisor): boolean {
     return this.esSuperadmin || c.tipo_acceso !== 'ADMINISTRADOR';
@@ -201,6 +231,9 @@ export class AccesosPage implements OnInit {
       alcances: alcances
         .filter((a) => propias.has(a.tenant_id))
         .map((a) => ({ tenant_id: a.tenant_id, sucursal_id: a.sucursal_id ?? '' })),
+      jefes: Object.fromEntries((c.jefes ?? []).map((j) => [j.id, true])),
+      plan: c.plan ?? 'INTEGRAL',
+      limite: c.limite_empleados ?? 25,
     };
     this.alcancesAjenos = alcances.filter((a) => !propias.has(a.tenant_id)).length;
     this.form.alcances.forEach((f) => this.cargarSucursalesDe(f.tenant_id));
@@ -269,6 +302,13 @@ export class AccesosPage implements OnInit {
         ? 'Agrega al menos una empresa que administre.'
         : 'Agrega al menos una empresa o sucursal a supervisar.');
     }
+    const jefes = Object.keys(f.jefes).filter((k) => f.jefes[k]);
+    if (this.esSuperadmin && f.tipo === 'SUPERVISOR' && !jefes.length) {
+      return void (this.error = 'Elige al menos un administrador a cargo del supervisor.');
+    }
+    if (this.esSuperadmin && f.tipo === 'ADMINISTRADOR' && (!f.limite || f.limite < 1)) {
+      return void (this.error = 'Indica el tope de colaboradores por sucursal.');
+    }
 
     this.guardando = true;
     this.accesos
@@ -276,6 +316,8 @@ export class AccesosPage implements OnInit {
         tipo: f.tipo,
         user: f.user.trim(),
         alcances,
+        ...(this.esSuperadmin && f.tipo === 'SUPERVISOR' && { jefes }),
+        ...(this.esSuperadmin && f.tipo === 'ADMINISTRADOR' && { plan: f.plan, limite_empleados: Number(f.limite) }),
         ...(f.password && { password: f.password }),
       })
       .subscribe({

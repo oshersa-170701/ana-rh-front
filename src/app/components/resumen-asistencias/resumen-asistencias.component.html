@@ -101,7 +101,7 @@
                 @if (dia.minutos_extra) {
                   <div class="extra" [ngClass]="'extra-' + (dia.horas_extra_estado || 'POR_APROBAR').toLowerCase()">
                     <span>+{{ duracion(dia.minutos_extra) }} extra · {{ textoExtra(dia) }}</span>
-                    @if (puedeCorregir) {
+                    @if (puedeCorregir && puedeAprobarExtra) {
                       @if (decidiendo === claveFila(dia)) {
                         <span class="sub">Guardando…</span>
                       } @else {

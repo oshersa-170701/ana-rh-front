@@ -45,6 +45,8 @@ export class ResumenAsistenciasComponent {
 
   /** Supervisor y superadmin pueden corregir checadas (con motivo y bitácora). */
   @Input() puedeCorregir = false;
+  /** El plan incluye la aprobación de horas extra (Solución integral). */
+  @Input() puedeAprobarExtra = true;
 
   @Output() verIncidencia = new EventEmitter<any>();
   @Output() corregir = new EventEmitter<DiaAsistencia>();

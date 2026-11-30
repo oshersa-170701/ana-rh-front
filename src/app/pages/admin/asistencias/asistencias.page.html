@@ -80,7 +80,8 @@
         <app-resumen-asistencias
           [resumen]="resumen"
           [mostrarSucursal]="veTodaLaEmpresa"
-          [puedeRegistrarIncidencia]="!esSuperadmin"
+          [puedeRegistrarIncidencia]="!esSuperadmin && plan.funciones.incidencias"
+          [puedeAprobarExtra]="plan.funciones.horasExtra"
           [puedeCorregir]="true"
           (corregir)="abrirCorreccion($event)"
           (verIncidencia)="abrirModalVerIncidencia($event)"

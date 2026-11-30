@@ -15,6 +15,11 @@ export interface Supervisor {
   curp?: string;
   foto_perfil_url?: string | null;
   tipo_acceso: TipoAcceso | null;
+  /** Administrador: plan y tope de colaboradores por sucursal. */
+  plan?: 'BASICO' | 'INTEGRAL' | null;
+  limite_empleados?: number | null;
+  /** Supervisor: administradores a cargo. */
+  jefes?: { id: string; nombre: string }[];
   user: string;
   estatus: boolean;
   acceso_activo: boolean;
@@ -45,6 +50,9 @@ export class AccesosService {
       user: string;
       password?: string;
       alcances: { tenant_id: string; sucursal_id: string | null }[];
+      jefes?: string[];
+      plan?: 'BASICO' | 'INTEGRAL';
+      limite_empleados?: number;
     },
   ) {
     return this.http.put<{ id: string }>(`${this.empleados}/${empleadoId}/acceso`, datos);

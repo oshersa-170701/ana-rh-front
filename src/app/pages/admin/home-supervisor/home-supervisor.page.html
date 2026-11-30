@@ -7,10 +7,11 @@
     <p>Bienvenido, {{ nombreSupervisor }}</p>
     <div class="meta-info">
       <ion-badge class="badge-custom">{{ puestoSupervisor }}</ion-badge>
+      @if (plan.nombre) { <ion-badge class="badge-custom">Plan: {{ plan.nombre }}</ion-badge> }
     </div>
   </div>
 
-  <app-contexto-selector></app-contexto-selector>
+  <app-contexto-selector (cambio)="cargarPlan()"></app-contexto-selector>
 
   <ion-grid style="margin-top: 16px;">
     <ion-row>
@@ -70,6 +71,7 @@
         </ion-card>
       </ion-col>
 
+      @if (plan.funciones.nomina) {
       <ion-col size="12" size-md="6">
         <ion-card button routerLink="/dashboard/nominas" class="menu-card">
           <ion-card-header>
@@ -83,6 +85,7 @@
           </ion-card-content>
         </ion-card>
       </ion-col>
+      }
 
       @if (esAdministrador) {
         <ion-col size="12" size-md="6">
