@@ -3,10 +3,14 @@
 <ion-content class="ion-padding app-background">
   <div class="modulo-container">
     
-    @if (!plan.funciones.nomina) {
+    @if (!plan.permisos.nomina) {
       <div class="aviso-plan" role="status">
-        El plan <b>{{ plan.nombre }}</b> no incluye la prenómina. Puedes exportar la asistencia en Excel desde Asistencias.
-        Para calcular nómina aquí, pide al administrador del sistema cambiar a <b>Solución integral</b>.
+        @if (plan.plan?.vencido) {
+          El plan <b>{{ plan.plan?.nombre }}</b> de esta sucursal venció. Pide al administrador del sistema renovarlo.
+        } @else {
+          El plan{{ plan.plan ? ' ' : '' }}<b>{{ plan.plan?.nombre }}</b> no incluye la prenómina.
+          Pide al administrador del sistema un plan que la incluya.
+        }
       </div>
     }
     <div class="seccion-header">
@@ -14,7 +18,7 @@
         <h2>Historial de Nóminas</h2>
         <p>{{ empresaNombre ? empresaNombre + ' · ' : '' }}Generación, auditoría y congelado de desgloses de sueldos por período.</p>
       </div>
-      <ion-button class="btn-principal" (click)="abrirModalNuevaNomina()" [disabled]="!plan.funciones.nomina">
+      <ion-button class="btn-principal" (click)="abrirModalNuevaNomina()" [disabled]="!plan.permisos.nomina">
         Generar Período
       </ion-button>
     </div>

@@ -9,6 +9,7 @@
         <p>Una fila por colaborador y día: entrada, almuerzo, salida y horas trabajadas.</p>
       </div>
       <div class="acciones-cabecera">
+        @if (plan.permisos.exportacion) {
         <button type="button" class="btn-secundario" (click)="exportar('resumen')" [disabled]="!!exportando"
           title="Una fila por colaborador y día, con horas trabajadas y estado">
           {{ exportando === 'resumen' ? 'Exportando…' : 'Exportar resumen (Excel)' }}
@@ -17,6 +18,7 @@
           title="Archivo de eventos: una fila por checada">
           {{ exportando === 'checadas' ? 'Exportando…' : 'Exportar checadas (CSV)' }}
         </button>
+        }
         <button type="button" class="btn-principal" (click)="abrirCorreccion()">Capturar checada</button>
       </div>
     </div>
@@ -80,8 +82,8 @@
         <app-resumen-asistencias
           [resumen]="resumen"
           [mostrarSucursal]="veTodaLaEmpresa"
-          [puedeRegistrarIncidencia]="!esSuperadmin && plan.funciones.incidencias"
-          [puedeAprobarExtra]="plan.funciones.horasExtra"
+          [puedeRegistrarIncidencia]="!esSuperadmin && plan.permisos.incidencias"
+          [puedeAprobarExtra]="plan.permisos.horasExtra"
           [puedeCorregir]="true"
           (corregir)="abrirCorreccion($event)"
           (verIncidencia)="abrirModalVerIncidencia($event)"

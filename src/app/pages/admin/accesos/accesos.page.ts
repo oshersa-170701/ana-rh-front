@@ -32,9 +32,6 @@ interface FormAcceso {
   alcances: FilaAlcance[];
   /** Supervisor: administradores a cargo (los elige el superadmin). */
   jefes: Record<string, boolean>;
-  /** Administrador: plan y tope por sucursal (los asigna el superadmin). */
-  plan: 'BASICO' | 'INTEGRAL';
-  limite: number;
 }
 
 type FiltroTipo = 'todos' | TipoAcceso;
@@ -47,8 +44,6 @@ const accesoVacio = (): FormAcceso => ({
   password: '',
   alcances: [],
   jefes: {},
-  plan: 'INTEGRAL',
-  limite: 25,
 });
 
 /**
@@ -179,10 +174,6 @@ export class AccesosPage implements OnInit {
     return (c.jefes ?? []).map((j) => j.nombre).join(', ');
   }
 
-  nombrePlan(plan: string | null | undefined): string {
-    return plan === 'BASICO' ? 'Integración básica' : plan === 'INTEGRAL' ? 'Solución integral' : 'Sin plan';
-  }
-
   /** El administrador no edita a otros administradores. */
   puedeEditar(c: Supervisor): boolean {
     return this.esSuperadmin || c.tipo_acceso !== 'ADMINISTRADOR';
@@ -232,8 +223,6 @@ export class AccesosPage implements OnInit {
         .filter((a) => propias.has(a.tenant_id))
         .map((a) => ({ tenant_id: a.tenant_id, sucursal_id: a.sucursal_id ?? '' })),
       jefes: Object.fromEntries((c.jefes ?? []).map((j) => [j.id, true])),
-      plan: c.plan ?? 'INTEGRAL',
-      limite: c.limite_empleados ?? 25,
     };
     this.alcancesAjenos = alcances.filter((a) => !propias.has(a.tenant_id)).length;
     this.form.alcances.forEach((f) => this.cargarSucursalesDe(f.tenant_id));
@@ -306,9 +295,6 @@ export class AccesosPage implements OnInit {
     if (this.esSuperadmin && f.tipo === 'SUPERVISOR' && !jefes.length) {
       return void (this.error = 'Elige al menos un administrador a cargo del supervisor.');
     }
-    if (this.esSuperadmin && f.tipo === 'ADMINISTRADOR' && (!f.limite || f.limite < 1)) {
-      return void (this.error = 'Indica el tope de colaboradores por sucursal.');
-    }
 
     this.guardando = true;
     this.accesos
@@ -317,7 +303,6 @@ export class AccesosPage implements OnInit {
         user: f.user.trim(),
         alcances,
         ...(this.esSuperadmin && f.tipo === 'SUPERVISOR' && { jefes }),
-        ...(this.esSuperadmin && f.tipo === 'ADMINISTRADOR' && { plan: f.plan, limite_empleados: Number(f.limite) }),
         ...(f.password && { password: f.password }),
       })
       .subscribe({

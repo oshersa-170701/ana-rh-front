@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ExportacionesService } from 'src/app/services/exportaciones';
-import { PlanActual, PlanesService } from 'src/app/services/planes';
+import { PLAN_SIN_RESTRICCIONES, PlanActual, PlanesService } from 'src/app/services/planes';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IonContent, IonSpinner, ModalController, ToastController } from '@ionic/angular/standalone';
@@ -63,7 +63,7 @@ export class AsistenciasPage implements OnInit {
     private planesService: PlanesService,
   ) {}
 
-  plan: PlanActual = { tenant_id: null, plan: null, nombre: null, limite_empleados: null, funciones: { incidencias: true, horasExtra: true, nomina: true } };
+  plan: PlanActual = { ...PLAN_SIN_RESTRICCIONES };
 
   exportando: '' | 'resumen' | 'checadas' = '';
 

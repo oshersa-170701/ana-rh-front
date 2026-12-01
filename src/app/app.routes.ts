@@ -79,6 +79,12 @@ export const routes: Routes = [
         data: { title: 'Gestión de Sucursales', isHome: false }
       },
       {
+        path: 'planes',
+        loadComponent: () => import('./pages/admin/planes/planes.page').then(m => m.PlanesPage),
+        canActivate: [superadminGuard], // 👈 Solo superadmin: planes por sucursal (cobro)
+        data: { title: 'Planes', isHome: false }
+      },
+      {
         path: 'empleados',
         loadComponent: () => import('./pages/admin/accesos/accesos.page').then(m => m.AccesosPage),
         canActivate: [superadminGuard], // 👈 Superadmin: supervisores y administradores (pantalla unificada)

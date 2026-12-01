@@ -1,0 +1,270 @@
+<app-header titulo="Planes" [esHome]="false"></app-header>
+
+<ion-content [fullscreen]="true" class="custom-bg">
+  <div class="panel-container">
+
+    <div class="panel-header">
+      <h2>Planes</h2>
+      <p>
+        Crea los planes con su precio, tope de colaboradores y los módulos que pueden ver. Asigna uno a cada
+        sucursal: su administrador y sus supervisores trabajan con lo que incluya. Una sucursal sin plan no tiene restricciones.
+      </p>
+    </div>
+
+    <div class="pestanas" role="tablist">
+      <button type="button" role="tab" [attr.aria-selected]="vista === 'planes'" [class.activa]="vista === 'planes'" (click)="vista = 'planes'">
+        Catálogo de planes <span class="contador">{{ planesActivos.length }}</span>
+      </button>
+      <button type="button" role="tab" [attr.aria-selected]="vista === 'sucursales'" [class.activa]="vista === 'sucursales'" (click)="vista = 'sucursales'">
+        Plan por sucursal <span class="contador">{{ sucursales.length }}</span>
+      </button>
+    </div>
+
+    <!-- ── Catálogo ─────────────────────────────────────────── -->
+    @if (vista === 'planes') {
+      <div class="barra">
+        <label class="check">
+          <input type="checkbox" [(ngModel)]="verInactivos" name="verInactivos"> Ver inactivos
+        </label>
+        <button type="button" class="btn-primario" (click)="nuevoPlan()">+ Nuevo plan</button>
+      </div>
+
+      @if (formAbierto) {
+        <form class="form-plan" (ngSubmit)="guardarPlan()">
+          <div class="form-titulo">
+            <h3>{{ form.id ? 'Editar plan' : 'Nuevo plan' }}</h3>
+            <button type="button" class="btn-cerrar" aria-label="Cerrar" (click)="cerrarForm()">✕</button>
+          </div>
+
+          <div class="rejilla">
+            <label class="campo ancho">
+              <span>Nombre</span>
+              <input type="text" name="nombre" [(ngModel)]="form.nombre" maxlength="100" placeholder="Ej. Solución integral">
+            </label>
+            <label class="campo">
+              <span>Configuración (pago único)</span>
+              <input type="number" name="precio_configuracion" [(ngModel)]="form.precio_configuracion" min="0" step="0.01">
+            </label>
+            <label class="campo">
+              <span>Mensualidad</span>
+              <input type="number" name="precio_mensual" [(ngModel)]="form.precio_mensual" min="0" step="0.01">
+            </label>
+            <label class="campo">
+              <span>Tope de colaboradores</span>
+              <input type="number" name="limite_empleados" [(ngModel)]="form.limite_empleados" min="1" step="1">
+            </label>
+            <label class="campo ancho">
+              <span>Descripción</span>
+              <input type="text" name="descripcion" [(ngModel)]="form.descripcion" maxlength="1000" placeholder="Opcional">
+            </label>
+          </div>
+          <p class="nota">Precios y tope son por sucursal.</p>
+
+          <fieldset class="grupo">
+            <legend>Módulos que pueden ver</legend>
+            <div class="opciones">
+              @for (m of catalogo.modulos; track m.clave) {
+                <label class="opcion" [class.marcada]="form.funciones[m.clave]">
+                  <input type="checkbox" [checked]="form.funciones[m.clave]" (change)="alternar(m.clave)">
+                  {{ m.nombre }}
+                </label>
+              }
+            </div>
+          </fieldset>
+
+          <fieldset class="grupo">
+            <legend>Funciones incluidas</legend>
+            <div class="opciones">
+              @for (m of catalogo.funciones; track m.clave) {
+                <label class="opcion" [class.marcada]="form.funciones[m.clave]">
+                  <input type="checkbox" [checked]="form.funciones[m.clave]" (change)="alternar(m.clave)">
+                  {{ m.nombre }}
+                </label>
+              }
+            </div>
+          </fieldset>
+
+          @if (errorForm) {
+            <div class="aviso-error" role="alert">{{ errorForm }}</div>
+          }
+          <div class="acciones-form">
+            <button type="button" class="btn-secundario" (click)="cerrarForm()">Cancelar</button>
+            <button type="submit" class="btn-primario" [disabled]="guardando">
+              {{ guardando ? 'Guardando…' : form.id ? 'Guardar cambios' : 'Crear plan' }}
+            </button>
+          </div>
+        </form>
+      }
+
+      @if (cargandoPlanes) {
+        <div class="cargando"><ion-spinner name="crescent"></ion-spinner></div>
+      } @else if (planesVisibles.length === 0) {
+        <div class="vacio">
+          {{ planes.length ? 'No hay planes activos.' : 'Aún no hay planes. Crea el primero con “Nuevo plan”.' }}
+        </div>
+      } @else {
+        <div class="tarjetas">
+          @for (p of planesVisibles; track p.id) {
+            <article class="tarjeta" [class.inactiva]="!p.activo">
+              <header>
+                <h3>{{ p.nombre }}</h3>
+                <span class="estado" [class.activo]="p.activo" [class.suspendido]="!p.activo">{{ p.activo ? 'Activo' : 'Inactivo' }}</span>
+              </header>
+              @if (p.descripcion) { <p class="descripcion">{{ p.descripcion }}</p> }
+              <div class="precios">
+                <div><b>{{ +p.precio_mensual | currency: 'MXN' : 'symbol-narrow' }}</b><span>al mes</span></div>
+                <div><b>{{ +p.precio_configuracion | currency: 'MXN' : 'symbol-narrow' }}</b><span>configuración</span></div>
+                <div><b>{{ p.limite_empleados }}</b><span>colaboradores</span></div>
+              </div>
+              <div class="incluye">
+                <span class="etiqueta">Módulos</span>
+                <div class="chips">
+                  @for (n of incluidos(p, 'modulos'); track n) { <span class="chip">{{ n }}</span> }
+                  @empty { <span class="sub">Ninguno</span> }
+                </div>
+                <span class="etiqueta">Funciones</span>
+                <div class="chips">
+                  @for (n of incluidos(p, 'funciones'); track n) { <span class="chip chip-fn">{{ n }}</span> }
+                  @empty { <span class="sub">Ninguna</span> }
+                </div>
+              </div>
+              <footer>
+                <span class="sub">{{ p.sucursales_asignadas ?? 0 }} sucursal(es)</span>
+                <div class="botones">
+                  <button type="button" class="btn-secundario" (click)="editarPlan(p)">Editar</button>
+                  <button type="button" [class]="p.activo ? 'btn-peligro' : 'btn-secundario'" (click)="cambiarEstadoPlan(p)">
+                    {{ p.activo ? 'Inactivar' : 'Reactivar' }}
+                  </button>
+                </div>
+              </footer>
+            </article>
+          }
+        </div>
+      }
+    }
+
+    <!-- ── Plan por sucursal ────────────────────────────────── -->
+    @if (vista === 'sucursales') {
+      <div class="filtros">
+        <label class="campo crece">
+          <span>Buscar</span>
+          <input type="search" name="busqueda" [(ngModel)]="busqueda" placeholder="Sucursal, empresa, administrador o plan">
+        </label>
+        <label class="campo">
+          <span>Empresa</span>
+          <select name="filtroEmpresa" [(ngModel)]="filtroEmpresa">
+            <option value="">Todas</option>
+            @for (e of empresas; track e.id) { <option [value]="e.id">{{ e.nombre }}</option> }
+          </select>
+        </label>
+        <label class="campo">
+          <span>Plan</span>
+          <select name="filtroPlan" [(ngModel)]="filtroPlan">
+            <option value="">Todos</option>
+            <option value="SIN">Sin plan</option>
+            <option value="VENCIDO">Vencidos</option>
+            @for (p of planes; track p.id) { <option [value]="p.id">{{ p.nombre }}</option> }
+          </select>
+        </label>
+      </div>
+
+      @if (!planesActivos.length && !cargandoPlanes) {
+        <div class="aviso-info">Primero crea un plan en “Catálogo de planes” para poder asignarlo.</div>
+      }
+
+      @if (cargandoSucursales) {
+        <div class="cargando"><ion-spinner name="crescent"></ion-spinner></div>
+      } @else if (sucursalesFiltradas.length === 0) {
+        <div class="vacio">No hay sucursales con esos filtros.</div>
+      } @else {
+        <div class="tabla-scroll">
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th>Sucursal</th>
+                <th>Administrador(es)</th>
+                <th>Colaboradores</th>
+                <th>Plan</th>
+                <th>Vigencia</th>
+                <th><span class="sr-only">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (s of sucursalesFiltradas; track s.id) {
+                <tr [class.fila-inactiva]="!s.activo">
+                  <td>
+                    <div class="nombre">{{ s.nombre }}</div>
+                    <div class="sub">{{ s.empresa }}{{ s.activo ? '' : ' · inactiva' }}</div>
+                  </td>
+                  <td>{{ s.administradores || '—' }}</td>
+                  <td>
+                    {{ s.colaboradores }}@if (s.plan) {<span class="sub"> / {{ s.plan.limite_empleados }}</span>}
+                    @if (s.plan && s.colaboradores >= s.plan.limite_empleados) { <div class="sub alerta">Tope alcanzado</div> }
+                  </td>
+                  <td>
+                    @if (s.plan) { <span class="chip">{{ s.plan.nombre }}</span> }
+                    @else { <span class="sub">Sin plan</span> }
+                  </td>
+                  <td>
+                    @if (s.plan) {
+                      @if (s.plan.vencido) { <span class="estado suspendido">Venció {{ s.plan.vigente_hasta | date: 'dd/MM/yyyy' }}</span> }
+                      @else if (s.plan.vigente_hasta) { Hasta {{ s.plan.vigente_hasta | date: 'dd/MM/yyyy' }} }
+                      @else { <span class="sub">Sin vencimiento</span> }
+                    } @else { — }
+                  </td>
+                  <td class="acciones">
+                    <button type="button" class="btn-secundario" [disabled]="!planesActivos.length" (click)="abrirAsignacion(s)">
+                      {{ s.plan ? 'Cambiar' : 'Asignar' }}
+                    </button>
+                    @if (s.plan) {
+                      <button type="button" class="btn-peligro" (click)="quitarPlan(s)">Quitar</button>
+                    }
+                  </td>
+                </tr>
+                @if (asignando === s.id) {
+                  <tr class="fila-form">
+                    <td colspan="6">
+                      <form class="asignacion" (ngSubmit)="guardarAsignacion(s)">
+                        <label class="campo">
+                          <span>Plan</span>
+                          <select name="plan_id" [(ngModel)]="formAsignacion.plan_id">
+                            @for (p of planesActivos; track p.id) {
+                              <option [value]="p.id">{{ p.nombre }} · {{ p.limite_empleados }} colaboradores</option>
+                            }
+                          </select>
+                        </label>
+                        <label class="campo">
+                          <span>Vence</span>
+                          <input type="date" name="vigente_hasta" [(ngModel)]="formAsignacion.vigente_hasta" [min]="hoy()">
+                        </label>
+                        <label class="campo crece">
+                          <span>Notas</span>
+                          <input type="text" name="notas" [(ngModel)]="formAsignacion.notas" maxlength="255" placeholder="Ej. pagado hasta diciembre">
+                        </label>
+                        <div class="botones">
+                          <button type="button" class="btn-secundario" (click)="cancelarAsignacion()">Cancelar</button>
+                          <button type="submit" class="btn-primario">Guardar</button>
+                        </div>
+                        <p class="nota ancho">
+                          Sin fecha de vencimiento, el plan no vence. Al vencer, la sucursal solo puede consultar asistencias y el kiosco sigue registrando.
+                          @if (planElegido(); as pe) {
+                            @if (s.colaboradores > pe.limite_empleados) {
+                              <b class="alerta">Tiene {{ s.colaboradores }} colaboradores activos y este plan permite {{ pe.limite_empleados }}.</b>
+                            }
+                          }
+                        </p>
+                        @if (errorAsignacion) {
+                          <div class="aviso-error ancho" role="alert">{{ errorAsignacion }}</div>
+                        }
+                      </form>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </div>
+</ion-content>

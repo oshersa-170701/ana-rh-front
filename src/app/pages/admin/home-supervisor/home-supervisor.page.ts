@@ -17,7 +17,7 @@ import {
 } from '@ionic/angular/standalone';
 import { AppHeaderComponent } from "src/app/components/app-header/app-header.component";
 import { AuthService } from 'src/app/services/auth';
-import { PlanActual, PlanesService } from 'src/app/services/planes';
+import { PLAN_SIN_RESTRICCIONES, PlanActual, PlanesService } from 'src/app/services/planes';
 import { ContextoSelectorComponent } from 'src/app/components/contexto-selector/contexto-selector.component';
 import { addIcons } from 'ionicons';
 import { peopleOutline, scanOutline, logOutOutline, timeOutline, cashOutline, calendarOutline, todayOutline, keyOutline } from 'ionicons/icons';
@@ -41,7 +41,15 @@ export class HomeSupervisorPage implements OnInit {
   esAdministrador = false;
 
   /** Plan de la empresa activa (lo asigna el superadmin al administrador). */
-  plan: PlanActual = { tenant_id: null, plan: null, nombre: null, limite_empleados: null, funciones: { incidencias: true, horasExtra: true, nomina: true } };
+  plan: PlanActual = { ...PLAN_SIN_RESTRICCIONES };
+
+  /** El plan vence en los próximos 7 días. */
+  porVencer(): boolean {
+    const hasta = this.plan.plan?.vigente_hasta;
+    if (!hasta || this.plan.plan?.vencido) return false;
+    const dias = (new Date(hasta + 'T00:00:00').getTime() - Date.now()) / 86_400_000;
+    return dias <= 7;
+  }
 
   cargarPlan() {
     this.planesService.actual().subscribe({ next: (p) => (this.plan = p) });

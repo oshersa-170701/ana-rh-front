@@ -7,15 +7,27 @@
     <p>Bienvenido, {{ nombreSupervisor }}</p>
     <div class="meta-info">
       <ion-badge class="badge-custom">{{ puestoSupervisor }}</ion-badge>
-      @if (plan.nombre) { <ion-badge class="badge-custom">Plan: {{ plan.nombre }}</ion-badge> }
+      @if (plan.plan) { <ion-badge class="badge-custom">Plan: {{ plan.plan.nombre }}</ion-badge> }
     </div>
   </div>
 
   <app-contexto-selector (cambio)="cargarPlan()"></app-contexto-selector>
 
+  @if (plan.plan?.vencido) {
+    <div class="aviso-plan" role="alert">
+      El plan <b>{{ plan.plan?.nombre }}</b> de esta sucursal venció el {{ plan.plan?.vigente_hasta | date: 'dd/MM/yyyy' }}.
+      Solo puedes consultar asistencias (el kiosco sigue registrando). Pide al administrador del sistema renovarlo.
+    </div>
+  } @else if (porVencer()) {
+    <div class="aviso-plan aviso-suave" role="status">
+      El plan <b>{{ plan.plan?.nombre }}</b> vence el {{ plan.plan?.vigente_hasta | date: 'dd/MM/yyyy' }}.
+    </div>
+  }
+
   <ion-grid style="margin-top: 16px;">
     <ion-row>
 
+      @if (plan.permisos.personal) {
       <ion-col size="12" size-md="6">
         <ion-card button routerLink="/dashboard/empleados-supervisor" class="menu-card">
           <ion-card-header>
@@ -29,7 +41,9 @@
           </ion-card-content>
         </ion-card>
       </ion-col>
+      }
 
+      @if (plan.permisos.asistencias) {
       <ion-col size="12" size-md="6">
         <ion-card button routerLink="/dashboard/asistencias" class="menu-card">
           <ion-card-header>
@@ -43,6 +57,8 @@
           </ion-card-content>
         </ion-card>
       </ion-col>
+      }
+      @if (plan.permisos.horarios) {
       <ion-col size="12" size-md="6">
         <ion-card button routerLink="/dashboard/horarios" class="menu-card">
           <ion-card-header>
@@ -56,7 +72,9 @@
           </ion-card-content>
         </ion-card>
       </ion-col>
+      }
 
+      @if (plan.permisos.calendario) {
       <ion-col size="12" size-md="6">
         <ion-card button routerLink="/dashboard/calendario" class="menu-card">
           <ion-card-header>
@@ -70,8 +88,9 @@
           </ion-card-content>
         </ion-card>
       </ion-col>
+      }
 
-      @if (plan.funciones.nomina) {
+      @if (plan.permisos.nomina) {
       <ion-col size="12" size-md="6">
         <ion-card button routerLink="/dashboard/nominas" class="menu-card">
           <ion-card-header>
@@ -87,7 +106,7 @@
       </ion-col>
       }
 
-      @if (esAdministrador) {
+      @if (esAdministrador && plan.permisos.supervisores) {
         <ion-col size="12" size-md="6">
           <ion-card button routerLink="/dashboard/accesos" class="menu-card">
             <ion-card-header>
