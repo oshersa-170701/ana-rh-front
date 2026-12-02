@@ -126,3 +126,42 @@ ion-button.ion-focused {
     width: 100%;
   }
 }
+
+/*
+ * Tablas y listas largas: se desplazan dentro de su recuadro en lugar de
+ * alargar toda la página. El encabezado azul se queda fijo arriba.
+ */
+.tabla-scroll,
+.tabla-wrapper,
+.table-responsive,
+ul.lista {
+  max-height: max(360px, 62vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.tabla-scroll th,
+.tabla-wrapper th,
+.table-responsive th,
+.table-responsive .tabla-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background-color: #1e40af;
+}
+
+/* En pantallas angostas la tabla conserva su ancho y se desplaza a los lados,
+   en vez de apretar las columnas hasta cortar los botones. */
+.tabla-scroll > table,
+.tabla-wrapper > table,
+.table-responsive > table {
+  min-width: 720px;
+}
+.tabla-scroll td,
+.tabla-wrapper td,
+.table-responsive td {
+  vertical-align: middle;
+}
