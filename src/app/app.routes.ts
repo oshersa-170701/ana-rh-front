@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { gestionAccesosGuard, staffGuard, superadminGuard, supervisorGuard } from './guards/auth-guard';
+import { planGuard } from './guards/plan-guard';
 import { dashboardRedirectGuard } from './guards/dashboard-redirect.guard-guard';
 export const routes: Routes = [
   {
@@ -19,19 +20,19 @@ export const routes: Routes = [
       {
         path: 'empleados-supervisor',
         loadComponent: () => import('./pages/admin/empleados-supervisor/empleados-supervisor.page').then(m => m.EmpleadosSupervisorPage),
-        canActivate: [supervisorGuard], // 👈 Solo entra el supervisor
+        canActivate: [supervisorGuard, planGuard('personal')], // 👈 Solo entra el supervisor
         data: { title: 'Mi Personal', isHome: false }
       },
       {
         path: 'nominas',
         loadComponent: () => import('./pages/admin/nominas/nominas.page').then(m => m.NominasPage),
-        canActivate: [supervisorGuard], // 👈 Solo entra el supervisor
+        canActivate: [supervisorGuard, planGuard('nomina')], // 👈 Solo entra el supervisor
         data: { title: 'Nóminas', isHome: false }
       },
       {
         path: 'asistencias',
         loadComponent: () => import('./pages/admin/asistencias/asistencias.page').then(m => m.AsistenciasPage),
-        canActivate: [staffGuard], // 👈 Superadmin (todas las sucursales) y supervisor (la suya)
+        canActivate: [staffGuard, planGuard('asistencias')], // 👈 Superadmin (todas las sucursales) y supervisor (la suya)
         data: { title: 'Asistencias', isHome: false }
       },
       {
@@ -43,19 +44,19 @@ export const routes: Routes = [
       {
         path: 'accesos',
         loadComponent: () => import('./pages/admin/accesos/accesos.page').then((m) => m.AccesosPage),
-        canActivate: [gestionAccesosGuard], // 👈 Superadmin (administradores y supervisores) y administrador (sus supervisores)
+        canActivate: [gestionAccesosGuard, planGuard('supervisores')], // 👈 Superadmin (administradores y supervisores) y administrador (sus supervisores)
         data: { title: 'Accesos', isHome: false }
       },
       {
         path: 'calendario',
         loadComponent: () => import('./pages/admin/calendario/calendario.page').then(m => m.CalendarioPage),
-        canActivate: [staffGuard], // 👈 Supervisor (su sucursal) y superadmin (toda la empresa)
+        canActivate: [staffGuard, planGuard('calendario')], // 👈 Supervisor (su sucursal) y superadmin (toda la empresa)
         data: { title: 'Calendario laboral', isHome: false }
       },
       {
         path: 'horarios',
         loadComponent: () => import('./pages/admin/horarios/horarios.page').then(m => m.HorariosPage),
-        canActivate: [staffGuard], // 👈 Supervisor (su sucursal) y superadmin (todas)
+        canActivate: [staffGuard, planGuard('horarios')], // 👈 Supervisor (su sucursal) y superadmin (todas)
         data: { title: 'Horarios', isHome: false }
       },
       {

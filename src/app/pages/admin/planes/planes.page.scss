@@ -486,3 +486,11 @@ button {
   .crece { flex: 1 1 220px; }
   .ancho { flex-basis: 100%; }
 }
+
+/* El formulario de asignación vive dentro de la tabla, que se desplaza a los
+   lados: se queda pegado a la izquierda y del ancho visible para no cortarse. */
+.fila-form .asignacion {
+  position: sticky;
+  left: 0;
+  width: min(100%, calc(100vw - 110px));
+}
