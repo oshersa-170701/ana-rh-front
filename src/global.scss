@@ -165,3 +165,21 @@ ul.lista {
 .table-responsive td {
   vertical-align: middle;
 }
+
+/*
+ * Toasts: siempre con letra blanca. Los fondos de éxito, aviso y error se
+ * oscurecen lo suficiente para que el blanco se lea bien (el amarillo de
+ * Ionic con letra blanca no se distingue).
+ */
+ion-toast,
+ion-toast.ion-color {
+  --color: #ffffff;
+  --ion-color-contrast: #ffffff !important;
+  --ion-color-contrast-rgb: 255, 255, 255 !important;
+  --button-color: #ffffff;
+  font-weight: 500;
+}
+ion-toast.ion-color-success { --ion-color-base: #15803d !important; }
+ion-toast.ion-color-warning { --ion-color-base: #b45309 !important; }
+ion-toast.ion-color-danger  { --ion-color-base: #b91c1c !important; }
+ion-toast:not(.ion-color)   { --background: #1e293b; }

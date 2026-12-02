@@ -483,7 +483,7 @@ export class ReconocimientoFacialPage implements OnInit, OnDestroy {
     this.kiosco.registrar(asistenciaPayload).subscribe({
       next: () => {
         this.registrando = false;
-        this.mostrarToast(`¡${this.etiqueta(tipo)} registrada con éxito! 🎉`, 'success');
+        this.mostrarToast(`¡${this.etiqueta(tipo)} registrada con éxito!`, 'success');
         this.resetearPantallaKiosco(PAUSA_TRAS_REGISTRO_MS);
       },
       error: (err) => {
